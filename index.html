@@ -5650,7 +5650,8 @@ const PT="pi-pt:";
 function riskOf(b){const v=BRADEN.map(x=>b&&b[x[0]]);if(v.every(x=>x>0))return v.reduce((a,c)=>a+c,0);const t=+(b&&b._t);return t>=6&&t<=23?t:null}
 function savePatient(){
   if(!ptReady||!curHN)return;
-  const rec={hn:curHN,name:$("ptName").value.trim(),bed:$("bed").value.trim(),braden:st.braden||{},sepsis:$("sepsis").checked,cr:st.cr||{},wActive:wActive||0,
+  const _old0=loadPatientRec(curHN);
+  const rec={hn:curHN,name:$("ptName").value.trim()||(_old0&&_old0.name)||"",bed:$("bed").value.trim(),braden:st.braden||{},sepsis:$("sepsis").checked,cr:st.cr||{},wActive:wActive||0,
     wounds:(wounds||[]).map(w=>{const {photo,...r}=w;return r}),noteExtra:$("noteExtra").value,plan:planState(),rp:st.rp||null,updated:Date.now()};
   const old=loadPatientRec(curHN),sig=o=>{if(!o)return"";const {updated,...r}=o;return JSON.stringify(r)};
   if(old&&sig(old)===sig(rec))return;
@@ -7731,6 +7732,16 @@ async function albumPaint(){const card=$("pvAlbum");if(!card)return;const hn=$("
 {const _skp=skPut;skPut=async function(){const r=await _skp.apply(this,arguments);albumSoon();return r}}
 {const _wpp=wpPut;wpPut=async function(){const r=await _wpp.apply(this,arguments);albumSoon();return r}}
 albumSoon();
+/* ===== Recover patient names lost by an earlier start-up bug (from the saved nursing notes) ===== */
+function nmFromNotes(hn){const rows=hist.filter(h=>h&&h.hn===hn&&h.noteText).sort((a,b)=>String(b.recDate||b.date||"").localeCompare(String(a.recDate||a.date||"")));
+  const esc2=hn.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),re=new RegExp("HN "+esc2+" · ([^\\n·]+)");
+  for(const r of rows){const m=String(r.noteText).split("\n")[0].match(re);if(m&&m[1].trim().length>1)return m[1].trim()}return ""}
+function nmRecover(){let n=0;try{allPatients().forEach(p=>{if(!p||!p.hn||p.name||syncSkipHN(p.hn))return;const nm=nmFromNotes(p.hn);if(!nm)return;
+    const rec=loadPatientRec(p.hn);if(!rec||rec.name)return;rec.name=nm;rec.updated=Date.now();try{localStorage.setItem(PT+p.hn,JSON.stringify(rec))}catch(e){}try{syncEnq("patient",p.hn,rec)}catch(e){}
+    if(p.hn===curHN&&!$("ptName").value.trim())$("ptName").value=nm;n++})}catch(e){}
+  if(n){try{update()}catch(e){}try{if(typeof plPaint==="function")plPaint()}catch(e){}}return n}
+setTimeout(nmRecover,1500);
+{const _rh2=renderHist;renderHist=function(){const r=_rh2.apply(this,arguments);clearTimeout(nmRecover.t);nmRecover.t=setTimeout(nmRecover,800);return r}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
@@ -7803,6 +7814,7 @@ $("expCsv").onclick=async()=>{
   curHN=$("hn").value.trim()||null;ptReady=true;
   const rec=curHN&&loadPatientRec(curHN);if(rec&&rec.bed&&!$("bed").value)$("bed").value=rec.bed;
   if(rec&&rec.rp&&!st.rp)st.rp=rec.rp;
+  if(rec&&rec.name&&!$("ptName").value.trim())$("ptName").value=rec.name;
   savePatient();try{rpPaintAll()}catch(e){}
 })();
 </script>
