@@ -2076,6 +2076,37 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .pin-pad button:disabled{opacity:.35}
 .pin-cancel{margin-top:6px;font:inherit;font-size:.95rem;background:none;border:0;color:#f2c14e;font-weight:600;cursor:pointer;padding:8px 16px}
 .pin-help{font-size:.75rem!important;opacity:.7}
+/* wound progress + outcome + long-press delete */
+.wcell{display:flex;flex-direction:column;gap:6px;min-width:0}
+.wcell>.wchip{width:100%}
+.wprog{font-size:.76rem;line-height:1.4;color:var(--muted);padding:0 4px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.wprog .tp{font-weight:700;color:#fff;background:var(--c,var(--muted));border-radius:99px;padding:1px 8px;font-size:.72rem}
+.wout{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.wout button{font:inherit;font-size:.74rem;font-weight:600;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:6px 2px;cursor:pointer;white-space:nowrap}
+.wout button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.wout button.sug:not([aria-pressed=true]){border-style:dashed;border-color:var(--c);color:var(--c)}
+.wout-l{font-size:.72rem;color:var(--muted);padding:0 4px}
+.wcell.healed .wchip{opacity:.6}
+.wchip.lp{transform:scale(.97);box-shadow:0 0 0 3px color-mix(in srgb,var(--s1,#c0392b) 35%,transparent)}
+.wdel-ov{position:fixed;inset:0;z-index:2147482000;background:rgba(10,20,35,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.wdel-card{background:var(--surface,#fff);color:var(--ink);border-radius:20px;padding:20px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:8px}
+.wdel-card b{font-size:1.1rem}.wdel-card p{margin:0;font-size:.88rem;color:var(--muted);line-height:1.5}
+.wdel-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.btn.danger{background:var(--s1,#c0392b);color:#fff;border-color:var(--s1,#c0392b)}
+/* patient album */
+.album{display:flex;flex-direction:column;gap:10px}
+.al-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.al-h b{font-size:1.05rem}.al-h small{color:var(--muted);font-size:.8rem}
+.al-sec{display:flex;flex-direction:column;gap:6px}
+.al-st{font-size:.82rem;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.al-st button{font:inherit;font-size:.78rem;font-weight:600;border:0;background:none;color:var(--teal);cursor:pointer;padding:2px 4px}
+.al-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.al-t{font:inherit;border:0;padding:0;background:#0b1620;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:1;cursor:pointer;color:#fff;text-align:left}
+.al-t img{width:100%;height:100%;object-fit:cover;display:block}
+.al-t .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 7px 6px;background:linear-gradient(transparent,rgba(0,0,0,.8));font-size:.72rem;line-height:1.3}
+.al-t .cap b{display:block;font-size:.78rem}
+.al-t .n{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);border-radius:99px;font-size:.68rem;padding:1px 7px}
+.al-t .tp{position:absolute;top:6px;left:6px;border-radius:99px;font-size:.68rem;font-weight:700;padding:1px 7px;background:var(--c,#667);color:#fff}
+.al-empty{margin:0;font-size:.84rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -2218,6 +2249,10 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
   <div class="page" id="page-overview" hidden>
   <div class="draft-bar" id="pvDraft" hidden></div>
   <div class="pv-grid" id="pvGrid"></div>
+  <section class="card album" id="pvAlbum" hidden>
+    <div class="al-h"><b>อัลบั้มภาพผู้ป่วย</b><small id="alSum"></small></div>
+    <div id="alBody"></div>
+  </section>
   <div class="pv-actions" hidden>
     <button type="button" class="pv-btn pv-a" id="pvAssess"><span class="pv-bi">&#128203;</span><span><b>ประเมิน</b><small>Braden · ผิวหนัง · แผล</small></span></button>
     <button type="button" class="pv-btn pv-c" id="pvCare"><span class="pv-bi">&#9989;</span><span><b>บันทึกการดูแล</b><small>กิจกรรมป้องกันประจำเวร</small></span></button>
@@ -3026,6 +3061,9 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
     <button type="button" class="pin-cancel" id="pinCancel">ยกเลิก</button>
     <p class="pin-help">ลืม PIN? ติดต่อหัวหน้าหอหรือผู้ดูแลระบบเพื่อรีเซ็ต</p>
   </div></div>
+  <div class="wdel-ov" id="wdelOv" hidden role="dialog" aria-modal="true" aria-labelledby="wdelT"><div class="wdel-card">
+    <b id="wdelT">ลบแผลนี้?</b><p id="wdelS"></p>
+    <div class="wdel-b"><button type="button" class="btn ghost" id="wdelNo">ยกเลิก</button><button type="button" class="btn danger" id="wdelYes">ลบแผล</button></div></div></div>
   <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="ดูภาพผิวหนัง"></div>
   <div class="app-foot" aria-hidden="true"><svg viewBox="0 0 56 16" preserveAspectRatio="none"><path d="M1.0,4.0 L3.0,5.3 L5.0,5.6 L7.0,4.7 L9.0,3.3 L11.0,2.4 L13.0,2.7 L15.0,4.0 L17.0,5.3 L19.0,5.6 L21.0,4.7 L23.0,3.3 L25.0,2.4 L27.0,2.7 L29.0,4.0 L31.0,5.3 L33.0,5.6 L35.0,4.7 L37.0,3.3 L39.0,2.4 L41.0,2.7 L43.0,4.0 L45.0,5.3 L47.0,5.6 L49.0,4.7 L51.0,3.3 L53.0,2.4 L55.0,2.7" fill="none" stroke="#f3a08c" stroke-width="1.6" stroke-linecap="round" opacity=".75"/><path d="M1.0,10.1 L2.0,9.5 L3.0,8.1 L4.0,7.0 L5.0,7.1 L6.0,8.2 L7.0,9.5 L8.0,10.1 L9.0,9.5 L10.0,8.1 L11.0,7.0 L12.0,7.1 L13.0,8.2 L14.0,9.5 L15.0,10.1 L16.0,9.5 L17.0,8.1 L18.0,7.0 L19.0,7.1 L20.0,8.2 L21.0,9.5 L22.0,10.1 L23.0,9.5 L24.0,8.1 L25.0,7.0 L26.0,7.1 L27.0,8.2 L28.0,9.5 L29.0,10.1 L30.0,9.5 L31.0,8.1 L32.0,7.0 L33.0,7.1 L34.0,8.2 L35.0,9.5 L36.0,10.1 L37.0,9.5 L38.0,8.1 L39.0,7.0 L40.0,7.1 L41.0,8.2 L42.0,9.5 L43.0,10.1 L44.0,9.5 L45.0,8.1 L46.0,7.0 L47.0,7.1 L48.0,8.2 L49.0,9.5 L50.0,10.1 L51.0,9.5 L52.0,8.1 L53.0,7.0 L54.0,7.1 L55.0,8.2" fill="none" stroke="#e0606f" stroke-width="1.6" stroke-linecap="round" opacity=".6"/><path d="M1.0,14.0 L3.0,14.2 L5.0,13.9 L7.0,13.3 L9.0,12.6 L11.0,12.0 L13.0,11.8 L15.0,12.1 L17.0,12.7 L19.0,13.4 L21.0,14.0 L23.0,14.2 L25.0,13.9 L27.0,13.3 L29.0,12.6 L31.0,12.0 L33.0,11.8 L35.0,12.1 L37.0,12.7 L39.0,13.4 L41.0,14.0 L43.0,14.2 L45.0,13.9 L47.0,13.3 L49.0,12.6 L51.0,12.0 L53.0,11.8 L55.0,12.1" fill="none" stroke="#d9a441" stroke-width="1.6" stroke-linecap="round" opacity=".6"/></svg><span><b>Skin Guard v1.0</b> · SMART-SKIN CARE</span></div>
   <p class="note">เครื่องมือนี้ช่วยประเมินตามเกณฑ์ NPIAP (2016) และ PUSH Tool 3.0 ไม่ใช้แทนการตัดสินใจทางคลินิกของพยาบาลหรือแพทย์ แผลที่เยื่อบุ (mucosal) ไม่จัดระดับด้วยระบบนี้</p>
@@ -3677,7 +3715,7 @@ $("save").onclick=()=>{const c=current();
   if(!$("recDate").value||!$("recTime").value)recNow();
   hist=hist.filter(h=>!h.ex);{const sig={braden:bt,nurse:$("nurseName").value.trim(),ot:(otGet()||{}).ot||"",role:$("nurseRole").value,recDate:$("recDate").value,recTime:$("recTime").value,noteText:fullNote(),docMin:docMinutes()},base=Date.now();ptOpenAt=Date.now();
     const ws=(wounds||[]).filter(w=>w.stage);
-    if(ws.length)ws.forEach((w,i)=>{const x=woundCalc(w);hist.push({...c,...x,...sig,woundNo:wounds.indexOf(w)+1,woundCount:wounds.length,id:base+i});if(w.photo){wpPut({id:String(base+i),hn:c.hn,site:w.site,side:w.side||"",date:sig.recDate||c.date,time:sig.recTime||"",kind:"wound",stage:w.stage||"",img:w.photo,push:x.push,a:x.a}).then(()=>{try{syncEnq("photo",String(base+i),{store:"wound"})}catch(e){}})}});
+    if(ws.length)ws.forEach((w,i)=>{const x=woundCalc(w);hist.push({...c,...x,...sig,woundNo:wounds.indexOf(w)+1,woundCount:wounds.length,outcome:w.outcome||"",id:base+i});if(w.photo){wpPut({id:String(base+i),hn:c.hn,site:w.site,side:w.side||"",date:sig.recDate||c.date,time:sig.recTime||"",kind:"wound",stage:w.stage||"",img:w.photo,push:x.push,a:x.a}).then(()=>{try{syncEnq("photo",String(base+i),{store:"wound"})}catch(e){}})}});
     else hist.push({...c,...sig,id:base})}
   toast(saveHist(hist)?"บันทึกแล้ว":"บันทึกไม่ได้ เบราว์เซอร์นี้ปิดการเก็บข้อมูล");renderHist()};
 
@@ -7624,6 +7662,75 @@ $("pinChange").onclick=async()=>{try{userMenu(false)}catch(e){}const u=otGet();i
     await pinCreate(ot,"ตั้ง PIN ใหม่",st.have?st.have.hash:"",!!(st.have?st.have.src==="server":st.server))}finally{pinBusy=false;pinLast=Date.now()}};
 /* sessions that were open before PIN existed: ask once now */
 setTimeout(()=>{const u=otGet();if(u&&!pinCache(pinNorm(u.ot)))pinLockNow()},2500);
+/* ===== Wound list: progress, outcome per assessment, long-press delete ===== */
+var W_OUT=[["better","ดีขึ้น","--ok"],["same","คงที่","--s2"],["worse","แย่ลง","--s1"],["healed","หายแล้ว","--teal"]];
+var wLP={t:0,i:-1,sup:false,x:0,y:0};
+function wSug(h){if(!h||h.n<2)return "";return h.status[2]==="up"?"better":h.status[2]==="down"?"worse":"same"}
+{const _rwb=renderWoundBar;renderWoundBar=function(){const r=_rwb.apply(this,arguments);try{wbDecorate()}catch(e){console.error(e)}return r}}
+function wbDecorate(){const box=$("wbList");if(!box)return;const chips=[...box.querySelectorAll(":scope > .wchip")];
+  chips.forEach((b,i)=>{const w=wounds[i];if(!w)return;const cell=document.createElement("div");cell.className="wcell"+(w.outcome==="healed"?" healed":"");b.before(cell);cell.append(b);
+    const x=woundCalc(w),h=x.stage&&x.stage!=="none"?woundProg(x):null,pr=document.createElement("div");pr.className="wprog";
+    if(!x.stage||x.stage==="none")pr.textContent="ยังไม่ได้ประเมินระดับแผล";
+    else if(!h||h.n<2)pr.innerHTML=`<span class="tp" style="--c:var(--muted)">ครั้งแรก</span><span>ใช้เป็นค่าตั้งต้นของการติดตาม</span>`;
+    else{pr.style.setProperty("--c",`var(${h.status[1]})`);pr.innerHTML=`<span class="tp">${esc(h.status[0])}</span><span>PUSH ${h.f.push}→${h.l.push} · พื้นที่ ${h.pct>0?"+":""}${h.pct}% · ${h.days} วัน ${h.n} ครั้ง${h.stalled?" · ⚠ ไม่ดีขึ้น ≥ 2 สัปดาห์":""}</span>`}
+    cell.append(pr);
+    if(x.stage&&x.stage!=="none"){const sug=wSug(h),lab=document.createElement("div");lab.className="wout-l";lab.textContent=w.outcome==="healed"?"แผลจะถูกปิดหลังลงชื่อบันทึก (ยังดูในประวัติและอัลบั้มได้)":"ผลการประเมินครั้งนี้";cell.append(lab);
+      const o=document.createElement("div");o.className="wout";o.setAttribute("role","group");o.setAttribute("aria-label","ผลการประเมินแผลที่ "+(i+1));
+      o.innerHTML=W_OUT.map(([k,t,c])=>`<button type="button" data-k="${k}" style="--c:var(${c})" aria-pressed="${w.outcome===k}" class="${!w.outcome&&sug===k?"sug":""}">${t}</button>`).join("");
+      o.querySelectorAll("button").forEach(bt=>bt.onclick=ev=>{ev.stopPropagation();if(isNA()){naBlock("การสรุปผลการประเมินแผล");return}const k=bt.dataset.k;w.outcome=w.outcome===k?"":k;try{savePatient()}catch(e){}renderWoundBar();try{update()}catch(e){}});cell.append(o)}
+    /* long-press = delete */
+    const clear=()=>{clearTimeout(wLP.t);b.classList.remove("lp")};
+    b.addEventListener("pointerdown",e=>{wLP.x=e.clientX;wLP.y=e.clientY;clearTimeout(wLP.t);b.classList.add("lp");wLP.t=setTimeout(()=>{b.classList.remove("lp");wLP.sup=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}wDelAsk(i)},650)});
+    b.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-wLP.x)>10||Math.abs(e.clientY-wLP.y)>10)clear()});
+    ["pointerup","pointerleave","pointercancel"].forEach(t=>b.addEventListener(t,clear));
+    b.addEventListener("contextmenu",e=>e.preventDefault());
+    b.addEventListener("click",e=>{if(wLP.sup){wLP.sup=false;e.stopImmediatePropagation();e.preventDefault()}},true)});
+  const hint=$("wbHint");if(hint)hint.textContent="แตะแผลเพื่อประเมินต่อหรือแก้ไข · กดค้างที่แผลเพื่อลบ · เลือกผลการประเมินใต้แต่ละแผล"}
+function wDelAsk(i){if(isNA()){naBlock("การลบแผล");return}const w=wounds[i];if(!w)return;
+  $("wdelT").textContent=`ลบแผลที่ ${i+1} · ${siteLabel(w)}${w.side?" "+w.side:""}?`;
+  $("wdelS").textContent="ข้อมูลประเมินของแผลนี้ที่ยังไม่ได้บันทึกจะถูกลบออกจากรายการ ส่วนประวัติและภาพที่บันทึกไปแล้วยังอยู่ ถ้าแผลหายแล้ว ให้เลือก \"หายแล้ว\" แทน";
+  $("wdelOv").hidden=false;$("wdelNo").focus();
+  $("wdelNo").onclick=()=>{$("wdelOv").hidden=true};
+  $("wdelYes").onclick=()=>{$("wdelOv").hidden=true;captureWound();wounds.splice(i,1);if(!wounds.length)wounds.push(blankWound());wDelArm=false;
+    loadWound(Math.min(Math.max(0,wActive>i?wActive-1:wActive),wounds.length-1));try{savePatient()}catch(e){}try{update()}catch(e){}toast("ลบแผลแล้ว")}}
+/* after a successful sign & save: close healed wounds, clear outcomes for the next assessment */
+{const _sv4=$("save").onclick;$("save").onclick=function(){const real=()=>hist.filter(h=>!h.ex).length,n=real();const r=_sv4.apply(this,arguments);
+  if(real()>n&&wounds){const healed=wounds.filter(w=>w.outcome==="healed").length;wounds=wounds.filter(w=>w.outcome!=="healed");wounds.forEach(w=>{w.outcome=""});if(!wounds.length)wounds.push(blankWound());
+    try{loadWound(0);savePatient()}catch(e){}if(healed)setTimeout(()=>toast(`ปิดแผลที่หายแล้ว ${healed} แผล`),1200);albumSoon()}return r}}
+/* nursing note: outcome of this assessment */
+{const _bn2=buildNote;buildNote=function(c){let out=_bn2.apply(this,arguments);try{const L=(wounds||[]).map((w,i)=>w.outcome?`แผลที่ ${i+1} ${siteLabel(w)}${w.side?" "+w.side:""}: ${(W_OUT.find(o=>o[0]===w.outcome)||[])[1]}`:"").filter(Boolean);
+  if(L.length)out+="\n■ สรุปผลการประเมินแผลครั้งนี้\n"+L.map(x=>"- "+x).join("\n")}catch(e){}return out}}
+/* ===== Patient album on the status page ===== */
+var alT=0;function albumSoon(){clearTimeout(alT);alT=setTimeout(()=>{try{albumPaint()}catch(e){}},250)}
+function alOpen(list,i,cap){if(!list.length)return;hpState={ser:list,i:Math.max(0,Math.min(i,list.length-1)),cmp:false,cap};hpPaint();$("viewer").classList.add("hp-on");$("viewer").hidden=false}
+async function albumPaint(){const card=$("pvAlbum");if(!card)return;const hn=$("hn").value.trim();if(!hn||hn==="ตัวอย่าง"&&!hist.length){card.hidden=true;return}
+  let wp=[],sk=[];try{wp=(await wpAll(hn)).filter(r=>r&&r.img)}catch(e){}try{sk=(await skAll(hn)).filter(r=>r&&r.img)}catch(e){}
+  if(hn!==$("hn").value.trim())return;
+  const byD=(a,b)=>((a.date||"")+(a.time||"")).localeCompare((b.date||"")+(b.time||""));
+  const groups={};wp.forEach(r=>{const k=r.site+"|"+(r.side||"");(groups[k]=groups[k]||[]).push(r)});Object.values(groups).forEach(g=>g.sort(byD));
+  const ab=sk.filter(r=>r.cat==="abn").sort(byD),daily=sk.filter(r=>r.cat!=="abn"&&r.cat!=="dc").sort(byD);
+  const total=wp.length+ab.length+daily.length;card.hidden=false;$("alSum").textContent=total?`${total} ภาพ`:"";
+  const dd=d=>d?`${+d.slice(8,10)}/${+d.slice(5,7)}`:"";
+  let h="";
+  const gk=Object.keys(groups);
+  if(gk.length){h+=`<div class="al-sec"><div class="al-st">แผลกดทับ · แตะเพื่อดูความก้าวหน้า</div><div class="al-row">`+gk.map((k,gi)=>{const g=groups[k],l=g.at(-1),st=g.length>1?healStats(g.map(p=>({date:p.date,push:+p.push||0,a:+p.a||0}))):null,S=st?st.status:null;
+      return `<button type="button" class="al-t" data-g="${gi}"><img alt="" src="${l.img}">${S?`<span class="tp" style="--c:var(${S[1]})">${esc(S[0])}</span>`:""}<span class="n">${g.length} ภาพ</span><span class="cap"><b>${esc(siteShort(l.site))}${l.side?" "+esc(l.side):""}</b>${dd(g[0].date)} – ${dd(l.date)}</span></button>`}).join("")+`</div></div>`}
+  if(ab.length){h+=`<div class="al-sec"><div class="al-st">ผิวหนังผิดปกติ / แผลอื่น</div><div class="al-row">`+ab.slice(-8).reverse().map(r=>`<button type="button" class="al-t" data-ab="${esc(r.id)}"><img alt="" src="${r.img}"><span class="cap"><b>${esc(abT(r.atype)[1])}</b>${esc(abLocTxt(r))} · ${dd(r.date)}</span></button>`).join("")+`</div></div>`}
+  if(daily.length){h+=`<div class="al-sec"><div class="al-st"><span>ผิวหนังประจำเวร (${daily.length})</span><button type="button" id="alSkAll">ดูทั้งหมด ›</button></div><div class="al-row">`+daily.slice(-8).reverse().map(r=>`<button type="button" class="al-t" data-sk="${esc(r.id)}"><img alt="" src="${r.img}"><span class="cap"><b>${esc(skSite(r.site)[1])}</b>${esc(skSt(r.status).t)} · ${dd(r.date)}</span></button>`).join("")+`</div></div>`}
+  if(!total)h=`<p class="al-empty">ยังไม่มีภาพของผู้ป่วยรายนี้ · ภาพผิวหนังประจำเวร ภาพแผล และภาพผิวหนังผิดปกติจะรวมอยู่ที่นี่</p>`;
+  $("alBody").innerHTML=h;
+  $("alBody").querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=groups[gk[+b.dataset.g]];alOpen(g.map(r=>Object.assign({},r,{push:r.push!=null?+r.push:null,a:+r.a||0})),g.length-1,null)});
+  const abL=ab.map(r=>Object.assign({},r,{site:abT(r.atype)[1],side:"",stage:null,push:null,a:0}));
+  $("alBody").querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>alOpen(abL,ab.findIndex(r=>String(r.id)===b.dataset.ab),x=>`${abLocTxt(x)}${abSizeTxt(x)?" · "+abSizeTxt(x):""}${x.note?" · "+x.note:""}`));
+  const skL=daily.map(r=>Object.assign({},r,{site:skSite(r.site)[1],side:"",stage:null,push:null,a:0,_st:skSt(r.status).t}));
+  $("alBody").querySelectorAll("[data-sk]").forEach(b=>b.onclick=()=>alOpen(skL,daily.findIndex(r=>String(r.id)===b.dataset.sk),x=>`${x._st}${x.kind==="admit"?" · แรกรับ":""}`));
+  const all=$("alSkAll");if(all)all.onclick=()=>{try{openRisk(true,"skin")}catch(e){go("prevent")}}}
+{const _hf2=hpFig;hpFig=function(x,lab){let h=_hf2.apply(this,arguments);if(hpState&&hpState.cap)h=h.replace(/<span>วันที่ \d+ ของการติดตาม<\/span>/,`<span>${esc(hpState.cap(x))}</span>`);return h}}
+{const _g3=go;go=function(pg){const r=_g3.apply(this,arguments);if(pg==="overview")albumSoon();return r}}
+{const _skr3=skReload;skReload=async function(){const o=await _skr3.apply(this,arguments);albumSoon();return o}}
+{const _skp=skPut;skPut=async function(){const r=await _skp.apply(this,arguments);albumSoon();return r}}
+{const _wpp=wpPut;wpPut=async function(){const r=await _wpp.apply(this,arguments);albumSoon();return r}}
+albumSoon();
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
