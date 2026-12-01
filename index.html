@@ -5751,7 +5751,7 @@ function homePaint(){const u=otGet()||{};$("hmName").textContent=u.name?"คุ�
   const st=(c,ic,lbl,v,unit,f)=>`<button type="button" class="hm-stat" style="--c:var(${c})" data-f="${f}"><span class="si">${ic}</span><span><small>${lbl}</small><b>${v}<i>${unit}</i></b></span></button>`;
   $("hmStats").innerHTML=st("--teal","&#128100;","ผู้ป่วยทั้งหมด",L.length,"ราย","all")+st("--coral","&#9888;","มีความเสี่ยงสูง",high,"ราย","high")+st("--indigo","&#9673;","มีแผลกดทับ",wound,"ราย","wound")+st("--gold","&#9201;","ครบกำหนดทำแผล",due,"แผล","due");
   $("hmStats").querySelectorAll(".hm-stat").forEach(b=>b.onclick=()=>{plFilter=b.dataset.f;go("patients")});
-  const n=alertItems().length,bd=$("hmAlertN");bd.hidden=!n;bd.textContent=n;
+  const n=todoItems().length,bd=$("hmAlertN");bd.hidden=!n;bd.textContent=n;
   $("hmToday").hidden=false;try{todoPaint()}catch(e){console.error(e)}}
 var plFilter="all";
 function avColor(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%360;return h}
@@ -7772,6 +7772,18 @@ function skAdmitDone(){const c=(skinCache||[]).filter(r=>r&&r.kind==="admit");if
     const sm=$("skinSum");if(sm){sm.className="fs-m"+(need.length?" warn":" done");sm.textContent=need.length?`${S} เหลือ ${need.length} ตำแหน่ง`:`${S} ครบ ${dn.size} ตำแหน่ง`}
     const lb={};SK_SITES.forEach(z=>lb[z[1]]=z[0]);$("siteChips").querySelectorAll("button").forEach(c=>{const k=lb[c.textContent];if(k)c.classList.toggle("done",dn.has(k))})}
   const kk=$("rmKick");if(kk)kk.textContent=kk.textContent.replace(/แรกรับ \/ ประจำวัน/,done?"ประจำเวร":"แรกรับ / ประจำวัน")}catch(e){}return x}}
+/* ===== to-do list: only skin photos due this shift and dressings due ===== */
+function todoKeep(a){return !!a&&(a.go==="skinshot"||/^ครบกำหนดเปลี่ยนวัสดุปิดแผล/.test(a.t||""))}
+function todoItems(){try{return alertItems().filter(todoKeep)}catch(e){return []}}
+todoPaint=function(){const box=$("hmTodoList");if(!box)return;box.innerHTML="";const A=todoItems();
+  {const nb=$("hmTodoN");if(nb){nb.textContent=A.length?String(A.length):"✓";nb.className="todo-n"+(A.length?" hot":" ok")}}
+  if(!A.length){box.innerHTML='<p class="note" style="margin:6px 4px">ไม่มีงานค้าง ถ่ายภาพผิวหนังเวรนี้และทำแผลครบตามกำหนดแล้ว</p>';return}
+  A.slice(0,8).forEach(a=>{const b=document.createElement("button");b.type="button";b.className="al-item";b.style.setProperty("--c",`var(${a.c})`);
+    b.innerHTML="<span><b></b><small></small></span>";b.querySelector("b").textContent=a.t;b.querySelector("small").textContent=a.d;
+    b.onclick=()=>{if(a.hn!==curHN)changePatient(a.hn);go(a.go)};box.append(b)});
+  if(A.length>8){const m=document.createElement("button");m.type="button";m.className="btn ghost sm";m.textContent=`ดูทั้งหมด ${A.length} รายการ`;m.onclick=()=>go("patients");box.append(m)}};
+taskCount=function(){return todoItems().length};
+try{taskBadge()}catch(e){}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
