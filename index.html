@@ -7742,6 +7742,21 @@ function nmRecover(){let n=0;try{allPatients().forEach(p=>{if(!p||!p.hn||p.name|
   if(n){try{update()}catch(e){}try{if(typeof plPaint==="function")plPaint()}catch(e){}}return n}
 setTimeout(nmRecover,1500);
 {const _rh2=renderHist;renderHist=function(){const r=_rh2.apply(this,arguments);clearTimeout(nmRecover.t);nmRecover.t=setTimeout(nmRecover,800);return r}}
+/* ===== assessment date follows the real day (stale date made shift photos land on an old day) ===== */
+var dtKeep="";
+function dtRoll(){try{const t=phToday(),el=$("date");if(!el)return false;if(el.value&&el.value>=t)return false;if(dtKeep===t&&el.value)return false;
+  el.value=t;try{update()}catch(e){}return true}catch(e){return false}}
+var dtTouched=false;["input","change"].forEach(ev=>$("pgDate").addEventListener(ev,()=>{dtTouched=true}));
+$("pgForm").addEventListener("submit",()=>{try{const el=$("pgDate"),t=phToday();if(el.value&&el.value<t&&!dtTouched)el.value=t;dtKeep=el.value&&el.value<t?t:"";dtTouched=false}catch(e){}},true);
+/* photos already saved with the stale day: move to the day they were really taken */
+async function phFixDates(){try{if(!skinTried){skinTried=true;skinDB=await skOpen()}if(!skinDB)return 0;const all=await phAllStore(skinDB);let n=0;
+  for(const r of all){if(!r||r.cat==="abn"||r.cat==="dc"||!/^\d{13}-/.test(String(r.id)))continue;const ts=+String(r.id).slice(0,13),cd=new Date(ts+7*3600e3).toISOString().slice(0,10);
+    if(!r.date||r.date>=cd)continue;const c=new Date(ts),cm=c.getHours()*60+c.getMinutes(),p=String(r.time||"").split(":"),rm=(+p[0])*60+(+p[1]);
+    if(isNaN(rm)||Math.abs(cm-rm)>30)continue;r.date=cd;await skPut(r);n++}
+  if(n){try{if(skinCache)skinCache=skOnly(await skAll(skHN()))}catch(e){}try{skRender()}catch(e){}}return n}catch(e){return 0}}
+{const _r=phShiftRefresh;phShiftRefresh=async function(){dtRoll();return _r.apply(this,arguments)}}
+{const _p=syncPull;syncPull=async function(){const r=await _p.apply(this,arguments);try{phShiftRefresh()}catch(e){}return r}}
+dtRoll();setInterval(dtRoll,60000);setTimeout(()=>phFixDates().then(n=>{if(n)phShiftRefresh()}),900);
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
