@@ -2107,6 +2107,7 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .al-t .n{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);border-radius:99px;font-size:.68rem;padding:1px 7px}
 .al-t .tp{position:absolute;top:6px;left:6px;border-radius:99px;font-size:.68rem;font-weight:700;padding:1px 7px;background:var(--c,#667);color:#fff}
 .al-empty{margin:0;font-size:.84rem;color:var(--muted)}
+.seg2.sk-onlyday button[data-kind="daily"]{pointer-events:none}
 </style>
 </head>
 <body>
@@ -7757,6 +7758,20 @@ async function phFixDates(){try{if(!skinTried){skinTried=true;skinDB=await skOpe
 {const _r=phShiftRefresh;phShiftRefresh=async function(){dtRoll();return _r.apply(this,arguments)}}
 {const _p=syncPull;syncPull=async function(){const r=await _p.apply(this,arguments);try{phShiftRefresh()}catch(e){}return r}}
 dtRoll();setInterval(dtRoll,60000);setTimeout(()=>phFixDates().then(n=>{if(n)phShiftRefresh()}),900);
+/* ===== admission photos finished -> every shift is a daily photo; hide the "แรกรับ" choice ===== */
+function skAdmitDone(){const c=(skinCache||[]).filter(r=>r&&r.kind==="admit");if(!c.length)return false;const d=phToday();
+  if(c.some(r=>r.date<d))return true;
+  const have=new Set(c.map(r=>r.site));if(SK_SITES.filter(x=>x[4]).every(x=>have.has(x[0])))return true;
+  return !c.some(r=>r.date===d&&phShift(r.time)===shiftNow())}
+{const _k=skKindNow;skKindNow=function(){try{if(skAdmitDone())return "daily"}catch(e){}return _k.apply(this,arguments)}}
+{const _m=rmMove;rmMove=function(n){if(!n){try{rmRestore()}catch(e){}n=document.querySelector("#skinFold>.fold-body");if(!n)return}return _m.call(this,n)}}
+{const _r=skRender;skRender=function(){const x=_r.apply(this,arguments);try{const done=skAdmitDone(),b=document.querySelector('[data-kind="admit"]');if(b)b.hidden=done;{const dy=document.querySelector('[data-kind="daily"]');if(dy)dy.textContent=done?"ประจำเวร":"ประจำวัน"}
+  const g=b&&b.parentNode;if(g)g.classList.toggle("sk-onlyday",done);if(done&&skinKind==="admit")skinKind=null;
+  if(done){const t=phToday(),sh=shiftNow(),S=SHIFT_TH[sh],mine=(skinCache||[]).filter(r=>r.date===t&&phShift(r.time)===sh),dn=new Set(mine.map(r=>r.site)),need=SK_SITES.filter(z=>z[4]&&!dn.has(z[0])).map(z=>z[1]);
+    $("skinProg").innerHTML=`${S}ถ่ายแล้ว <b>${dn.size}</b> ตำแหน่ง`+(need.length?` · เหลือ ${need.join(", ")}`:" · ครบตำแหน่งหลักแล้ว");
+    const sm=$("skinSum");if(sm){sm.className="fs-m"+(need.length?" warn":" done");sm.textContent=need.length?`${S} เหลือ ${need.length} ตำแหน่ง`:`${S} ครบ ${dn.size} ตำแหน่ง`}
+    const lb={};SK_SITES.forEach(z=>lb[z[1]]=z[0]);$("siteChips").querySelectorAll("button").forEach(c=>{const k=lb[c.textContent];if(k)c.classList.toggle("done",dn.has(k))})}
+  const kk=$("rmKick");if(kk)kk.textContent=kk.textContent.replace(/แรกรับ \/ ประจำวัน/,done?"ประจำเวร":"แรกรับ / ประจำวัน")}catch(e){}return x}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
