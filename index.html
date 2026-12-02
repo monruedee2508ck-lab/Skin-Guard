@@ -3096,7 +3096,7 @@ const CARE={
   dt:{title:"การดูแล DTPI",tag:"เอกสารของหอผู้ป่วยระบุเฉพาะลักษณะ รายการนี้เป็นแนวทางทั่วไป",groups:[{items:["ลดแรงกดบริเวณนั้นให้มากที่สุด หลีกเลี่ยงการนอนทับ","ไม่นวดบริเวณที่มีรอยช้ำ","ประเมินทุกเวร แผลอาจเปิดออกเป็นแผลลึกหรือ Unstageable ได้ภายในไม่กี่วัน"]}]},
   iad:{title:"การดูแล IAD",groups:[{items:["ทำความสะอาดด้วย NSS หรือสบู่อ่อน ซับผิวหนังให้แห้ง หลีกเลี่ยงการเช็ดถูแบบรุนแรง","ทาผลิตภัณฑ์ปกป้องผิวหนัง เช่น Zinc paste, Stomahesive powder หรือ Skin barrier spray","เปลี่ยนผ้าอ้อมทุกครั้งที่เปียกชื้น"]}],products:["Zinc paste","Stomahesive powder","Skin barrier spray"]},
   device:["ตรวจผิวหนังทุกครั้งที่ใช้อุปกรณ์","รองด้วยวัสดุนุ่ม เช่น Gauze, Webril cotton, ชุดรองสาย HFNC","ถอดหรือขยับอุปกรณ์ทุก 2 ชั่วโมง หากทำได้"],
-  routine:["ดูแลผิวหนังให้สะอาด ไม่เปียกชื้น ทำความสะอาดอย่างนุ่มนวล ไม่ขัดถูแรง ๆ เมื่อขับถ่าย","ทาวาสลีน (ในผู้ป่วยที่ไม่มีข้อห้าม) และไม่นวดผิวหนังบริเวณที่เสี่ยงต่อการเกิดแผลกดทับ","พลิกตะแคงตัวเปลี่ยนท่าทุก 2 ชั่วโมง","จัดท่านอนให้ส้นเท้ายก ไม่สัมผัสที่นอน","ใช้อุปกรณ์ลดแรงกด เช่น หมอนนุ่มรองตามปุ่มกระดูก","ใช้อุปกรณ์ช่วยยกหรือเคลื่อนย้าย เช่น ผ้ายก, Pad Slide","ประเมินผิวหนังซ้ำอย่างน้อยเวรละ 1 ครั้ง หรือทุกครั้งที่ทำความสะอาด พลิกตัว หรือทำหัตถการนานเกิน 2 ชั่วโมง และบันทึกใน Nurse's Note","ลดไข้ในผู้ป่วยที่มีไข้","ส่งเสริมภาวะโภชนาการให้เพียงพอ","ประเมิน Braden Scale ทุกวัน วันละ 1 ครั้ง"],
+  routine:["ดูแลผิวหนังให้สะอาด ไม่เปียกชื้น ทำความสะอาดอย่างนุ่มนวล ไม่ขัดถูแรง ๆ เมื่อขับถ่าย","ทาวาสลีน (ในผู้ป่วยที่ไม่มีข้อห้าม) และไม่นวดผิวหนังบริเวณที่เสี่ยงต่อการเกิดแผลกดทับ","พลิกตะแคงตัวเปลี่ยนท่าทุก 2 ชั่วโมง","จัดท่านอนให้ส้นเท้ายก ไม่สัมผัสที่นอน","ใช้อุปกรณ์ลดแรงกด เช่น หมอนนุ่มรองตามปุ่มกระดูก","ใช้อุปกรณ์ช่วยยกหรือเคลื่อนย้าย เช่น ผ้ายก, Pad Slide","ประเมินผิวหนังซ้ำอย่างน้อยเวรละ 1 ครั้ง หรือทุกครั้งที่ทำความสะอาด พลิกตัว หรือทำหัตถการนานเกิน 2 ชั่วโมง และบันทึกใน Nurse's Note","ลดไข้ในผู้ป่วยที่มีไข้","ส่งเสริมภาวะโภชนาการให้เพียงพอ","ประเมิน Braden Scale แรกรับ (ครั้งเดียว)"],
   prevent:["ใช้วัสดุปิดผิวหนัง Soft Silicone/Foam ป้องกันในตำแหน่งที่เสี่ยงที่สุด เช่น Coccyx"],
   preventProducts:["Mepilex Border Sacrum","Mepilex Border","Mepilex Foam","Askina Foam"],
   key:["พลิกตะแคงตัวทุก 2 ชั่วโมง","ลดแรงกดตามปุ่มกระดูก เช่น รองหมอนนุ่ม","รักษาความสะอาดของแผล","ประเมินผิวหนังและแผลทุกเวร","เลือกใช้วัสดุปิดแผลให้เหมาะสมกับระดับแผล"]
@@ -3358,7 +3358,7 @@ $("bwClose").onclick=bwClose;
 $("bwModal").addEventListener("click",e=>{if(e.target.id==="bwModal")bwClose()});
 $("bwEdit").onclick=()=>bwOpen(0,"edit");
 $("bwStart").onclick=()=>{const first=BRADEN.findIndex(([kk])=>!st.braden[kk]);if(first<0){st.braden={};renderBraden();update();bwOpen(0,true)}else bwOpen(first,true)};
-function bwBtnPaint(){const b=$("bwStart");if(!b)return;const done=BRADEN.filter(([kk])=>st.braden[kk]>0).length;b.textContent=done===6?"เริ่มประเมิน Braden ใหม่":done?`ประเมิน Braden ต่อ (ข้อ ${done+1}/6)`:"เริ่มประเมิน Braden";{const e=$("bwEdit");if(e)e.hidden=done<6}b.classList.toggle("ghost",done===6);b.classList.toggle("primary",done<6)}
+function bwBtnPaint(){const b=$("bwStart");if(!b)return;const done=BRADEN.filter(([kk])=>st.braden[kk]>0).length;b.textContent=done===6?"ประเมินแล้วตอนแรกรับ · ประเมินใหม่เมื่ออาการเปลี่ยน":done?`ประเมิน Braden ต่อ (ข้อ ${done+1}/6)`:"เริ่มประเมิน Braden";{const e=$("bwEdit");if(e)e.hidden=done<6}b.classList.toggle("ghost",done===6);b.classList.toggle("primary",done<6)}
 function careLines(c){
   const L=[],k=c.stage,t=bradenTotal();
   if(k==="s1"||k==="s2"||k==="iad"||k==="dt")CARE[k].groups[0].items.forEach(i=>L.push(i));
@@ -3488,7 +3488,7 @@ function renderRisk(t){
   acts.push("<b>พลิกตะแคงตัวทุก 2 ชั่วโมง</b> สลับท่า หงาย ตะแคงซ้าย ตะแคงขวา");
   acts.push("ประเมินผิวหนังและถ่ายภาพซ้ำทุกเวร ถ้าพบรอยแดงที่กดแล้วไม่จาง ให้ไปประเมินในหน้าประเมินแผลทันที");
   acts.push("ผู้ป่วยแรกรับ ประเมินผิวหนังตั้งแต่ศีรษะถึงเท้าภายใน 1 ชั่วโมง และบันทึกใน Nurse's Note");
-  acts.push("ประเมิน Braden ซ้ำทุกวัน วันละ 1 ครั้ง");
+  acts.push("ประเมิน Braden แรกรับครั้งเดียว ไม่ต้องประเมินซ้ำทุกวัน");
   const h1=document.createElement("h4");h1.textContent="สิ่งที่ต้องทำ";rb.append(h1);
   const u1=document.createElement("ul");u1.innerHTML=acts.map(a=>`<li>${a}</li>`).join("");rb.append(u1);
   {const rec=recMats(t);if(rec.length){const hm=document.createElement("h4");hm.textContent=`วัสดุและอุปกรณ์ที่แนะนำ (${rec.length})`;rb.append(hm,recMatsEl(rec))}}
@@ -3629,7 +3629,7 @@ function renderAlerts(){
 
 
   if(hn&&typeof hist!=="undefined"){const today=$("date").value;const last=hist.filter(h=>!h.ex&&h.hn===hn&&h.braden!=null).sort((a,b)=>a.date<b.date?1:-1)[0];
-    if(last&&last.date<today&&t==null)add("--s2",`<span><b>ถึงเวลาประเมิน Braden ประจำวัน</b> ครั้งล่าสุด ${last.date} ได้ ${last.braden} คะแนน</span>`)}
+    if(false&&last&&last.date<today&&t==null)add("--s2",`<span><b>ถึงเวลาประเมิน Braden ประจำวัน</b> ครั้งล่าสุด ${last.date} ได้ ${last.braden} คะแนน</span>`)}
   skAlert(add);featAlerts(add);try{worseAlerts(add)}catch(e){}
 }
 function stageName(k){return k==="none"?"ไม่เข้าเกณฑ์แผลกดทับ":k?STAGES[k].name:"ยังไม่ได้เลือก"}
@@ -5871,7 +5871,7 @@ function docMinutes(){if(!ptOpenAt)return null;const m=(Date.now()-ptOpenAt)/600
 /* --- personalized prevention plan (status per date|shift, stored in the patient record) --- */
 var PLAN_WHY=["ผู้ป่วยอาการไม่คงที่","แพทย์สั่ง/ข้อจำกัดการรักษา","ผู้ป่วยปฏิเสธ","ไม่มีอุปกรณ์","อื่น ๆ"];
 var SHIFT_TH={m:"เวรเช้า",a:"เวรบ่าย",n:"เวรดึก"};
-var PX_SHORT={vent:"ตรวจผิวใต้ท่อช่วยหายใจ",perf:"ตรวจจุดเสี่ยง DTI",o2skin:"ตรวจผิวใต้อุปกรณ์ออกซิเจน",nut2:"ติดตามโภชนาการ",sedskin:"ตรวจผิวทุกครั้งที่พลิกตัว",inc:"ดูแลผิวหลังขับถ่าย",reassess:"ประเมิน Braden ซ้ำ"};
+var PX_SHORT={vent:"ตรวจผิวใต้ท่อช่วยหายใจ",perf:"ตรวจจุดเสี่ยง DTI",o2skin:"ตรวจผิวใต้อุปกรณ์ออกซิเจน",nut2:"ติดตามโภชนาการ",sedskin:"ตรวจผิวทุกครั้งที่พลิกตัว",inc:"ดูแลผิวหลังขับถ่าย",reassess:"ประเมิน Braden แรกรับ"};
 function bkkDate(){return new Date(Date.now()+7*3600e3).toISOString().slice(0,10)}
 function planKey(){return bkkDate()+"|"+shiftNow()}
 function planState(){if(typeof st==="undefined")return {};if(!st.plan||st.planHN!==curHN){const r=curHN?loadPatientRec(curHN):null;st.plan=(r&&r.plan)||{};st.planHN=curHN}return st.plan}
@@ -5885,7 +5885,7 @@ function planItems(){let items=[];try{items=chkItems()}catch(e){}const has=id=>i
   if(x.includes("sed"))add("sedskin","ตรวจผิวหนังทุกครั้งที่พลิกตัว เพราะผู้ป่วยบอกอาการเจ็บหรือขยับเองไม่ได้","ยานอนหลับ/ยาหย่อนกล้ามเนื้อ","--s2");
   if(x.includes("dev"))add("device","ตรวจผิวใต้อุปกรณ์การแพทย์ ขยับหรือรองอุปกรณ์ทุก 2 ชั่วโมง","อุปกรณ์การแพทย์","--s1");
   if(x.includes("inc")&&!has("barrier"))add("inc","ทำความสะอาดผิวและทาครีมเคลือบผิว (Barrier cream) หลังขับถ่ายทุกครั้ง","กลั้นการขับถ่ายไม่ได้","--si");
-  if(bradenTotal()==null)items.unshift({id:"reassess",text:"ประเมิน Braden Scale ของวันนี้",tag:"ยังไม่ประเมิน","c":"--accent"});
+  if(bradenTotal()==null)items.unshift({id:"reassess",text:"ประเมิน Braden Scale แรกรับ",tag:"ยังไม่ประเมิน","c":"--accent"});
   return items}
 function planEntry(P,key){return (P||planState())[key||planKey()]||null}
 function planSet(id,v){const P=planState(),k=planKey(),e=P[k]||(P[k]={i:{}});e.i=e.i||{};if(v)e.i[id]=v;else delete e.i[id];planPrune(P);try{qaTouch(P,k)}catch(x){}st.plan=P;try{savePatient()}catch(e){}planPaint()}
@@ -5996,7 +5996,7 @@ $("hoCopy").onclick=()=>{const t=$("hoText").value;const ok=()=>{$("hoCopy").tex
 
 /* --- Quality & research dashboard (admin) --- */
 function kpi3Paint(){const box=$("kpi3G");if(!box||!isAdmin())return;const d0=bkkDate(),mo=d0.slice(0,7),L=ptList();
-  const bradenToday=L.filter(x=>hist.some(h=>!h.ex&&h.hn===x.p.hn&&h.braden!=null&&(h.date===d0||h.recDate===d0))).length;
+  const bradenToday=L.filter(x=>x.p&&x.p.braden&&(Object.keys(x.p.braden).length)||hist.some(h=>!h.ex&&h.hn===x.p.hn&&h.braden!=null)).length;
   let n=0,done=0,na=0,acts=0;const byShift={m:0,a:0,n:0};
   L.forEach(x=>{const P=x.p.plan||{};Object.keys(P).forEach(k=>{const e=P[k],C=planCounts(e);const [dt,sh]=k.split("|");
     Object.values(e.i||{}).forEach(v=>{if(v&&v.s==="done"&&dt===d0){acts++;byShift[sh]=(byShift[sh]||0)+1}});
@@ -6010,7 +6010,7 @@ function kpi3Paint(){const box=$("kpi3G");if(!box||!isAdmin())return;const d0=bk
   const avg=dm.length?(dm.reduce((a,b)=>a+b,0)/dm.length):null;
   const recToday=new Set(hist.filter(h=>!h.ex&&(h.recDate===d0)).map(h=>h.id)).size;
   const k=(c,lbl,v,sub)=>`<div class="k3" style="--c:var(${c})"><small>${lbl}</small><b>${v}</b><span>${sub}</span></div>`;
-  box.innerHTML=k("--teal","Braden Compliance (วันนี้)",L.length?Math.round(bradenToday/L.length*100)+"%":"–",`ประเมินแล้ว ${bradenToday}/${L.length} ราย`)+
+  box.innerHTML=k("--teal","Braden แรกรับ (ผู้ป่วยปัจจุบัน)",L.length?Math.round(bradenToday/L.length*100)+"%":"–",`ประเมินแล้ว ${bradenToday}/${L.length} ราย`)+
     k("--mint","Prevention Compliance (วันนี้)",prevPct==null?"–":prevPct+"%",n?`เสร็จ ${done} จาก ${n-na} กิจกรรม${na?` · ไม่เหมาะสม ${na}`:""}`:"ยังไม่มีการบันทึกกิจกรรม")+
     k("--crit","HAPI Incidence (เดือนนี้)",hapi,"แผลกดทับที่เกิดในโรงพยาบาล")+
     k("--coral","Wound Progress",tracked?Math.round(imp/tracked*100)+"%":"–",tracked?`ดีขึ้น ${imp} · คงที่ ${same} · แย่ลง ${worse}`:"ต้องมีผลประเมินแผลอย่างน้อย 2 ครั้ง")+
@@ -6086,7 +6086,7 @@ $("pgX").onclick=()=>{$("ptGate").hidden=true;document.body.classList.remove("no
 $("ptGate").addEventListener("keydown",e=>{if(e.key==="Escape")$("pgX").onclick()});
 
 /* ===== Guide: tap a risk level / wound stage to see nursing care and materials ===== */
-var GD_R=["ปฏิบัติตาม Routine Care ทุกวัน","พลิกตะแคงตัวทุก 2 ชั่วโมง กระตุ้นให้ผู้ป่วยขยับตัวเอง","ประเมินผิวหนังบริเวณปุ่มกระดูกทุกเวร","ประเมิน Braden ซ้ำทุกวัน วันละ 1 ครั้ง"];
+var GD_R=["ปฏิบัติตาม Routine Care ทุกวัน","พลิกตะแคงตัวทุก 2 ชั่วโมง กระตุ้นให้ผู้ป่วยขยับตัวเอง","ประเมินผิวหนังบริเวณปุ่มกระดูกทุกเวร","ประเมิน Braden แรกรับครั้งเดียว"];
 var GD_M=GD_R.concat(["จัดท่าตะแคง 30 องศา ใช้หมอนรองหลังและระหว่างเข่า","ยกส้นเท้าให้ลอยพ้นที่นอน รองหมอนใต้น่อง","ใช้ผ้ายก/Pad Slide ทุกครั้งที่เคลื่อนย้าย ไม่ลากตัวผู้ป่วย","ติดตามปริมาณอาหาร/feed ที่ได้รับ"]);
 var GD_H=["ปฏิบัติตาม Routine Care ทุกวัน","<b>ใช้วัสดุ Soft Silicone/Foam ป้องกัน</b>ที่ Sacrum/Coccyx และส้นเท้า เปิดดูผิวใต้แผ่นทุกเวร","<b>พลิกตะแคงตัวทุก 2 ชั่วโมง</b> สลับท่า หงาย ตะแคงซ้าย ตะแคงขวา","ใช้ที่นอนลดแรงกด / ที่นอนลม","ตรวจผิวหนังทุกครั้งที่พลิกตัว ถ่ายภาพผิวหนังทุกวัน","จัดท่าตะแคง 30° ยกส้นเท้าลอย ยกหัวเตียงไม่เกิน 30° (ยกเว้นมีข้อห้าม)","ผิวเปียกชื้น: ทำความสะอาดแล้วทา Zinc paste หรือสเปรย์เคลือบผิวหลังขับถ่ายทุกครั้ง","ติดตามโภชนาการ รายงานเมื่อได้อาหารไม่ถึงเป้าหมาย"];
 var GD_VH=GD_H.concat(["<b>ใช้ที่นอนลม alternating pressure / low air loss ทันที</b>","ขยับเปลี่ยนจุดรับน้ำหนักเล็กน้อย (small shift) ระหว่างรอบพลิกตัว","ปรึกษานักโภชนาการและพยาบาลผู้เชี่ยวชาญด้านแผล (ET Nurse)","แจ้งหัวหน้าเวรและบันทึกใน Nurse's Note"]);
@@ -6446,7 +6446,7 @@ pvPaint=function(){if(!$("page-overview"))return;const hn=realHN();
   const t=bradenTotal(),cr=crData(),R=compoundRisk(t,cr),L=t!=null?levelOf(t):null;
   const rc=R.crit?"--crit":L?L.c:"--muted",rn=R.crit?"Critical Risk":L?L.name:"ยังไม่ได้ประเมิน";
   const fx=R.f.map(f=>f.name).concat((cr.x||[]).map(k=>((typeof CR_X!=="undefined"&&CR_X.find(z=>z[0]===k))||[])[1]).filter(Boolean));
-  const advice=R.crit?"ป้องกันเชิงรุกทันที · แจ้งหัวหน้าเวร/แพทย์":t==null?"ประเมิน Braden เพื่อดูระดับความเสี่ยง":t<=9?"ที่นอนลม · แผ่นโฟมป้องกัน · พลิกตัวทุก 2 ชม.":t<=12?"แผ่นโฟมป้องกัน Sacrum/ส้นเท้า · พลิกตัวทุก 2 ชม.":t<=14?"จัดท่าตะแคง 30° · ยกส้นเท้า · พลิกตัวทุก 2 ชม.":"Routine Care · ประเมินซ้ำวันละ 1 ครั้ง";
+  const advice=R.crit?"ป้องกันเชิงรุกทันที · แจ้งหัวหน้าเวร/แพทย์":t==null?"ประเมิน Braden เพื่อดูระดับความเสี่ยง":t<=9?"ที่นอนลม · แผ่นโฟมป้องกัน · พลิกตัวทุก 2 ชม.":t<=12?"แผ่นโฟมป้องกัน Sacrum/ส้นเท้า · พลิกตัวทุก 2 ชม.":t<=14?"จัดท่าตะแคง 30° · ยกส้นเท้า · พลิกตัวทุก 2 ชม.":"Routine Care · ประเมินผิวหนังทุกเวร";
   const risk=`<section class="pv2-hero" style="--c:var(${rc})"><div class="pv2-hl"><span class="pv2-kick">ระดับความเสี่ยง</span><b class="pv2-level">${esc(rn)}</b>
       <span class="pv2-adv">${esc(advice)}</span>${R.crit?`<span class="pv2-rule">⚠ ${esc(R.rule)}</span>`:""}
       ${fx.length?`<div class="pv2-chips">${fx.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:(t!=null?'<div class="pv2-chips"><span class="ok">ไม่พบปัจจัยเสี่ยงร่วมทางคลินิก</span></div>':"")}</div>
