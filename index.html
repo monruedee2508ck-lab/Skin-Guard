@@ -2109,6 +2109,7 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .al-empty{margin:0;font-size:.84rem;color:var(--muted)}
 .seg2.sk-onlyday button[data-kind="daily"]{pointer-events:none}
 .pv-del{margin:18px 2px 8px;padding:16px 18px;border:1.5px dashed #E3A7B4;border-radius:18px;background:#FFF6F8;display:flex;flex-direction:column;gap:6px}.pv-del b{color:#9B2F47;font-size:15px}.pv-del small{color:var(--muted,#5E6E7C);line-height:1.5}.pv-del .btn{align-self:flex-start;margin-top:6px;color:#9B2F47;border:1.5px solid #E3A7B4;background:#fff}.pv-del .btn.arm{background:#B9465F;color:#fff;border-color:#B9465F}
+.sk-retro{display:flex;flex-direction:column;gap:6px}.sk-retro[hidden]{display:none!important}.sk-retro .lbl{font-size:.8rem;font-weight:600;color:var(--muted)}.sk-retro .seg2{display:flex;gap:6px}.sk-retro .seg2 button{flex:1}.sk-retro small{font-size:.76rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -7768,7 +7769,7 @@ function skAdmitDone(){const c=(skinCache||[]).filter(r=>r&&r.kind==="admit");if
 {const _m=rmMove;rmMove=function(n){if(!n){try{rmRestore()}catch(e){}n=document.querySelector("#skinFold>.fold-body");if(!n)return}return _m.call(this,n)}}
 {const _r=skRender;skRender=function(){const x=_r.apply(this,arguments);try{const done=skAdmitDone(),b=document.querySelector('[data-kind="admit"]');if(b)b.hidden=done;{const dy=document.querySelector('[data-kind="daily"]');if(dy)dy.textContent=done?"ประจำเวร":"ประจำวัน"}
   const g=b&&b.parentNode;if(g)g.classList.toggle("sk-onlyday",done);if(done&&skinKind==="admit")skinKind=null;
-  if(done){const t=phToday(),sh=shiftNow(),S=SHIFT_TH[sh],mine=(skinCache||[]).filter(r=>r.date===t&&phShift(r.time)===sh),dn=new Set(mine.map(r=>r.site)),need=SK_SITES.filter(z=>z[4]&&!dn.has(z[0])).map(z=>z[1]);
+  if(done){const _ws=skShiftSel(),t=_ws.d,sh=_ws.k,S=SHIFT_TH[sh],mine=(skinCache||[]).filter(r=>r.date===t&&phShift(r.time)===sh),dn=new Set(mine.map(r=>r.site)),need=SK_SITES.filter(z=>z[4]&&!dn.has(z[0])).map(z=>z[1]);
     $("skinProg").innerHTML=`${S}ถ่ายแล้ว <b>${dn.size}</b> ตำแหน่ง`+(need.length?` · เหลือ ${need.join(", ")}`:" · ครบตำแหน่งหลักแล้ว");
     const sm=$("skinSum");if(sm){sm.className="fs-m"+(need.length?" warn":" done");sm.textContent=need.length?`${S} เหลือ ${need.length} ตำแหน่ง`:`${S} ครบ ${dn.size} ตำแหน่ง`}
     const lb={};SK_SITES.forEach(z=>lb[z[1]]=z[0]);$("siteChips").querySelectorAll("button").forEach(c=>{const k=lb[c.textContent];if(k)c.classList.toggle("done",dn.has(k))})}
@@ -7803,6 +7804,35 @@ function pvDelPaint(){const pg=$("page-overview");if(!pg)return;let box=$("pvDel
       setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent="ลบผู้ป่วย";b.classList.remove("arm")}},4000);return}
     ptHardDelete(hn)}}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{pvDelPaint()}catch(e){}return r}}
+/* ===== late entry: photos for a shift may be added up to 2 hours after that shift ends ===== */
+var SH_GRACE_H=2,SH_END={n:"08:00",m:"16:00",a:"24:00"},SH_LAST={n:"07:59",m:"15:59",a:"23:59"};
+function shDayAdd(d,n){const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+function shPrev(){const h=new Date().getHours(),t=phToday();
+  if(h>=8&&h<8+SH_GRACE_H)return {d:t,k:"n",until:"10:00"};if(h>=16&&h<16+SH_GRACE_H)return {d:t,k:"m",until:"18:00"};
+  if(h<SH_GRACE_H)return {d:shDayAdd(t,-1),k:"a",until:"02:00"};return null}
+function shKeyOf(d,t){const k=phShift(t);return d&&k?d+"|"+k:""}
+function shAllowed(d,t){const k=shKeyOf(d,t);if(!k)return false;if(k===phShiftKey())return true;const p=shPrev();return !!p&&k===p.d+"|"+p.k}
+function skShiftSel(){const d=$("skDate").value,t=$("skTime").value,k=phShift(t);if(d&&k&&shAllowed(d,t))return {d,k};return {d:phToday(),k:shiftNow()}}
+var skRetroWant=false;
+function skRetroPaint(){const box=$("skDT");if(!box)return;let r=$("skRetro");const p=shPrev();
+  if(!p||box.hidden){if(r)r.hidden=true;return}
+  if(!r){r=document.createElement("div");r.id="skRetro";r.className="sk-retro";box.insertBefore(r,box.children[1]||null)}
+  const sel=skShiftSel(),isPrev=sel.d===p.d&&sel.k===p.k;r.hidden=false;
+  r.innerHTML=`<span class="lbl">ลงภาพของเวร</span><div class="seg2"><button type="button" data-w="now" aria-pressed="${!isPrev}">${SHIFT_TH[shiftNow()]} (ตอนนี้)</button><button type="button" data-w="prev" aria-pressed="${isPrev}">ย้อนหลัง ${SHIFT_TH[p.k]}</button></div><small>ลงภาพ${SHIFT_TH[p.k]}ย้อนหลังได้ถึง ${p.until} น.</small>`;
+  r.querySelector('[data-w="now"]').onclick=()=>{skNowFill();skRender();if(skinDraft)skDraftRender()};
+  r.querySelector('[data-w="prev"]').onclick=()=>skRetroSet()}
+function skRetroSet(){const p=shPrev();if(!p)return false;$("skDate").value=p.d;$("skTime").value=SH_LAST[p.k];skDTedit=true;skRender();if(skinDraft)skDraftRender();return true}
+{const _w=skWhen;skWhen=function(){const r=_w.apply(this,arguments);if(!r)return r;if(isAdmin()||shAllowed(r.date,r.time))return r;
+  const p=shPrev();skMsg(`ลงภาพได้เฉพาะ${SHIFT_TH[shiftNow()]}ปัจจุบัน`+(p?` หรือ${SHIFT_TH[p.k]}ย้อนหลังถึง ${p.until} น.`:" (ย้อนหลังได้ไม่เกิน 2 ชั่วโมงหลังจบเวร)"),true);$("skTime").focus();return null}}
+{const _r=skRender;skRender=function(){const x=_r.apply(this,arguments);try{skRetroPaint()}catch(e){}return x}}
+["skDate","skTime"].forEach(id=>$(id).addEventListener("change",()=>{try{skRender()}catch(e){}}));
+/* to-do: shift that just ended and still has no photo */
+{const _ai=alertItems;alertItems=function(){const out=_ai.apply(this,arguments);try{const p=shPrev();if(phReady&&p){const k=p.d+"|"+p.k;
+  ptList().filter(x=>!phHas(x.p.hn,k)).forEach(x=>out.push({c:"--sky",hn:x.p.hn,t:`ถ่ายภาพผิวหนัง${SHIFT_TH[p.k]} (ย้อนหลังได้ถึง ${p.until} น.)`,d:`HN ${x.p.hn}${x.p.name?" · "+x.p.name:""} · ${SHIFT_TH[p.k]}ยังไม่มีภาพในคลังภาพ`,go:"skinshot",retro:true}))}}catch(e){}return out}}
+{const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="skinshot"&&skRetroWant){skRetroWant=false;setTimeout(()=>{try{if(skKindNow()==="daily")skRetroSet()}catch(e){}},400)}return r}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hmTodoList .al-item");if(b&&/ย้อนหลังได้ถึง/.test(b.textContent))skRetroWant=true},true);
+setInterval(()=>{try{if(!$("skDT").hidden)skRetroPaint()}catch(e){}},60000);
+{const _sv=skSave;skSave=async function(){const p=shPrev(),sel=skShiftSel(),was=!!p&&sel.d===p.d&&sel.k===p.k;const r=await _sv.apply(this,arguments);try{if(was&&$("skinDraft").hidden&&shPrev())skRetroSet()}catch(e){}return r};$("skinSave").onclick=skSave}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
