@@ -2108,6 +2108,7 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .al-t .tp{position:absolute;top:6px;left:6px;border-radius:99px;font-size:.68rem;font-weight:700;padding:1px 7px;background:var(--c,#667);color:#fff}
 .al-empty{margin:0;font-size:.84rem;color:var(--muted)}
 .seg2.sk-onlyday button[data-kind="daily"]{pointer-events:none}
+.pv-del{margin:18px 2px 8px;padding:16px 18px;border:1.5px dashed #E3A7B4;border-radius:18px;background:#FFF6F8;display:flex;flex-direction:column;gap:6px}.pv-del b{color:#9B2F47;font-size:15px}.pv-del small{color:var(--muted,#5E6E7C);line-height:1.5}.pv-del .btn{align-self:flex-start;margin-top:6px;color:#9B2F47;border:1.5px solid #E3A7B4;background:#fff}.pv-del .btn.arm{background:#B9465F;color:#fff;border-color:#B9465F}
 </style>
 </head>
 <body>
@@ -7784,6 +7785,24 @@ todoPaint=function(){const box=$("hmTodoList");if(!box)return;box.innerHTML="";c
   if(A.length>8){const m=document.createElement("button");m.type="button";m.className="btn ghost sm";m.textContent=`ดูทั้งหมด ${A.length} รายการ`;m.onclick=()=>go("patients");box.append(m)}};
 taskCount=function(){return todoItems().length};
 try{taskBadge()}catch(e){}
+/* ===== admin: remove a patient entered by mistake / for testing (patient, history, photos — every device) ===== */
+async function ptHardDelete(hn){hn=String(hn||"");if(!hn)return;
+  try{localStorage.removeItem(PT+hn);localStorage.removeItem("pi-turn-"+hn)}catch(e){}try{syncEnq("delpatient",hn,null)}catch(e){}
+  const mine=hist.filter(h=>String(h.hn)===hn&&!h.ex);mine.forEach(h=>{try{syncEnq("delhist",String(h.id),null)}catch(e){}});
+  hist=hist.filter(h=>!(String(h.hn)===hn&&!h.ex));try{saveHist(hist)}catch(e){}
+  try{await photosPurge(hn,true)}catch(e){}
+  try{for(const r of await skAll(hn)){await skDel(r.id);try{syncEnq("delphoto",r.id,{store:"skin"})}catch(e){}}}catch(e){}
+  if(hn===curHN||hn===realHN()){curHN=null;try{blankPatientForm()}catch(e){}}
+  try{advise("ลบผู้ป่วยแล้ว",`HN ${hn} ถูกลบออกจากทุกเครื่องเมื่อซิงก์`,"--ok","✓")}catch(e){}
+  go("patients");try{renderPL()}catch(e){}try{homePaint()}catch(e){}try{taskBadge()}catch(e){}}
+function pvDelPaint(){const pg=$("page-overview");if(!pg)return;let box=$("pvDel");const hn=realHN();
+  if(!isAdmin()||!hn){if(box)box.hidden=true;return}
+  if(!box){box=document.createElement("section");box.id="pvDel";box.className="pv-del";pg.append(box)}
+  box.hidden=false;box.innerHTML='<b>ลบผู้ป่วยรายนี้ (แอดมิน)</b><small>ใช้กับผู้ป่วยที่สร้างผิดหรือสร้างเพื่อทดสอบเท่านั้น ข้อมูล ประวัติ และภาพทั้งหมดของ HN นี้จะถูกลบจากทุกเครื่อง ไม่ใช่การจำหน่าย</small><button type="button" class="btn sm">ลบผู้ป่วย</button>';
+  const b=box.querySelector("button");b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`แตะอีกครั้งเพื่อยืนยันลบ HN ${hn}`;b.classList.add("arm");
+      setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent="ลบผู้ป่วย";b.classList.remove("arm")}},4000);return}
+    ptHardDelete(hn)}}
+{const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{pvDelPaint()}catch(e){}return r}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
