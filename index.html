@@ -4459,9 +4459,9 @@ async function syncPush(){let q=syncQ();if(!q.length)return 0;let sent=0;
   return sent}
 async function syncPull(){const since=+localStorage.getItem("pi-sync-last")||0,j=await syncCall({action:"pull",since});
   const pend=new Set(syncQ().map(x=>x.type.replace(/^del/,"")+"|"+x.key));let curChanged=false,histChanged=false;
-  (j.patients||[]).forEach(r=>{const hn=String(r.hn);if(pend.has("patient|"+hn))return;
-    if(r.deleted==="y"){try{if(localStorage.getItem(PT+hn)!=null)photosPurge(hn,false)}catch(e){}try{localStorage.removeItem(PT+hn)}catch(e){}return}
-    let rec;try{rec=JSON.parse(r.json)}catch(e){return}const old=loadPatientRec(hn),sig=o=>{if(!o)return"";const {updated,...x}=o;return JSON.stringify(x)};
+  (j.patients||[]).forEach(r=>{const hn=String(r.hn);if(r.deleted!=="y"&&pend.has("patient|"+hn))return;
+    if(r.deleted==="y"){try{if(pend.has("patient|"+hn))syncQSet(syncQ().filter(x=>!(x.type==="patient"&&x.key===hn)));goneAdd(hn)}catch(e){}try{if(localStorage.getItem(PT+hn)!=null)photosPurge(hn,false)}catch(e){}try{localStorage.removeItem(PT+hn)}catch(e){}return}
+    let rec;try{rec=JSON.parse(r.json)}catch(e){return}try{if(goneHas(hn)){if(+rec.adm>goneMap()[hn])goneClear(hn);else{_syncEnqRaw("delpatient",hn,null);return}}}catch(e){}const old=loadPatientRec(hn),sig=o=>{if(!o)return"";const {updated,...x}=o;return JSON.stringify(x)};
     if(sig(old)===sig(rec))return;try{localStorage.setItem(PT+hn,JSON.stringify(rec))}catch(e){}if(hn===curHN)curChanged=true});
   if((j.history||[]).length){let ids;try{ids=new Set(JSON.parse(localStorage.getItem("pi-sync-hids")||"[]"))}catch(e){ids=new Set()}
     (j.history||[]).forEach(r=>{const id=String(r.id);if(pend.has("hist|"+id))return;
@@ -5655,7 +5655,7 @@ function savePatient(){
   if(!ptReady||!curHN)return;
   const _old0=loadPatientRec(curHN);
   const rec={hn:curHN,name:$("ptName").value.trim()||(_old0&&_old0.name)||"",bed:$("bed").value.trim(),braden:st.braden||{},sepsis:$("sepsis").checked,cr:st.cr||{},wActive:wActive||0,
-    wounds:(wounds||[]).map(w=>{const {photo,...r}=w;return r}),noteExtra:$("noteExtra").value,plan:planState(),rp:st.rp||null,updated:Date.now()};
+    wounds:(wounds||[]).map(w=>{const {photo,...r}=w;return r}),noteExtra:$("noteExtra").value,plan:planState(),rp:st.rp||null,adm:_old0?(+_old0.adm||0):Date.now(),updated:Date.now()};
   const old=loadPatientRec(curHN),sig=o=>{if(!o)return"";const {updated,...r}=o;return JSON.stringify(r)};
   if(old&&sig(old)===sig(rec))return;
   try{localStorage.setItem(PT+curHN,JSON.stringify(rec))}catch(e){}
@@ -7833,6 +7833,25 @@ function skRetroSet(){const p=shPrev();if(!p)return false;$("skDate").value=p.d;
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hmTodoList .al-item");if(b&&/ย้อนหลังได้ถึง/.test(b.textContent))skRetroWant=true},true);
 setInterval(()=>{try{if(!$("skDT").hidden)skRetroPaint()}catch(e){}},60000);
 {const _sv=skSave;skSave=async function(){const p=shPrev(),sel=skShiftSel(),was=!!p&&sel.d===p.d&&sel.k===p.k;const r=await _sv.apply(this,arguments);try{if(was&&$("skinDraft").hidden&&shPrev())skRetroSet()}catch(e){}return r};$("skinSave").onclick=skSave}
+/* ===== discharged patients stay gone: tombstones stop a device that still had the patient open from re-uploading it ===== */
+function goneMap(){try{return JSON.parse(localStorage.getItem("pi-gone")||"{}")||{}}catch(e){return {}}}
+function goneSet(m){try{localStorage.setItem("pi-gone",JSON.stringify(m))}catch(e){}}
+function goneHas(hn){return !!goneMap()[String(hn)]}
+function goneAdd(hn){hn=String(hn);const m=goneMap();m[hn]=Date.now();const cut=Date.now()-180*864e5;Object.keys(m).forEach(k=>{if(m[k]<cut)delete m[k]});goneSet(m)}
+function goneClear(hn){const m=goneMap();if(m[String(hn)]){delete m[String(hn)];goneSet(m)}}
+{const _e=syncEnq;syncEnq=function(type,key,data){try{if(type==="delpatient")goneAdd(key);else if(type==="patient"&&goneHas(key)){const t=goneMap()[String(key)];if(!(data&&+data.adm>t))return}}catch(e){}return _e.apply(this,arguments)}}
+{const _s=savePatient;savePatient=function(){try{if(curHN&&goneHas(curHN)&&!loadPatientRec(curHN))return}catch(e){}return _s.apply(this,arguments)}}
+/* re-admission of an HN that was discharged: typed in on purpose through the admit forms */
+["pgForm","admForm"].forEach(f=>{const el=$(f);if(el)el.addEventListener("submit",()=>{try{const hn=($(f==="pgForm"?"pgHN":"admHN").value||"").trim();if(hn&&goneHas(hn)&&!loadPatientRec(hn)){goneClear(hn);ptAdmNew=hn}}catch(e){}},true)});
+{const b=$("admBtn");if(b){const _c=b.onclick;b.onclick=function(){try{const hn=($("admHN").value||"").trim();if(hn&&goneHas(hn)&&!loadPatientRec(hn)){goneClear(hn);ptAdmNew=hn}}catch(e){}return _c&&_c.apply(this,arguments)}}}
+var ptAdmNew="";
+/* pull: a deletion always wins over this device's pending copy; a copy re-uploaded by an old device is sent back to deleted */
+{const _p=syncPull;syncPull=async function(){const before=new Set(allPatients().map(p=>String(p.hn)));const r=await _p.apply(this,arguments);
+  try{let healed=0;allPatients().forEach(p=>{const hn=String(p.hn);if(!goneHas(hn))return;const t=goneMap()[hn];if(+p.adm>t){goneClear(hn);return}
+      try{localStorage.removeItem(PT+hn)}catch(e){}healed++;try{_syncEnqRaw("delpatient",hn,null)}catch(e){}});
+    if(curHN&&!loadPatientRec(curHN)&&before.has(String(curHN))&&goneHas(curHN)){try{blankPatientForm()}catch(e){}try{renderPL()}catch(e){}}
+    if(healed){try{homePaint()}catch(e){}try{taskBadge()}catch(e){}syncSoon(1500)}}catch(e){}return r}}
+var _syncEnqRaw=syncEnq;
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}

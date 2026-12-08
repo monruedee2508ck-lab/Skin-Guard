@@ -123,7 +123,16 @@ function push(req) {
   const pi = rowIndex(P), hi = rowIndex(H), ti = rowIndex(T), fi = rowIndex(F);
   items.forEach(it => {
     const ot = String(it.ot || '');
-    if (it.type === 'patient') upsert(P, pi, it.key, [it.key, now, ot, '', JSON.stringify(it.data)]);
+    if (it.type === 'patient') {
+      // a discharged/deleted patient is not brought back by a device that still had it open;
+      // only a new admission (data.adm newer than the deletion) re-opens the row
+      const r = pi[String(it.key)];
+      if (r) {
+        const cur = P.getRange(r, 2, 1, 3).getValues()[0];
+        if (cur[2] === 'y' && !(it.data && +it.data.adm > +cur[0])) { done.push(it.type + '|' + it.key); return; }
+      }
+      upsert(P, pi, it.key, [it.key, now, ot, '', JSON.stringify(it.data)]);
+    }
     else if (it.type === 'delpatient') upsert(P, pi, it.key, [it.key, now, ot, 'y', '']);
     else if (it.type === 'hist') upsert(H, hi, it.key, [it.key, it.data.hn || '', it.data.date || '', now, ot, '', JSON.stringify(it.data)]);
     else if (it.type === 'delhist') upsert(H, hi, it.key, [it.key, '', '', now, ot, 'y', '']);
