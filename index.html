@@ -2113,6 +2113,7 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .sk-retro .sk-shifts{display:flex;flex-wrap:wrap;gap:6px}.sk-retro .sk-shifts button{flex:1 1 45%;min-height:40px;border-radius:12px;border:1.5px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-size:.85rem;font-weight:600;color:var(--ink,#1C2B3A);padding:6px 8px}.sk-retro .sk-shifts button[aria-pressed="true"]{background:var(--teal,#0B7F72);border-color:var(--teal,#0B7F72);color:#fff}
 #liveOpen,#camSize,#liveFail,label[for="rulerOn"],a.mk-pdf,#photoTools .tabs,#autoStatus,#hint,#photoTools>.grid,#photoTools>.row,#photoCalc,#cvOut,#applySize,#aiBox,#aiNote{display:none!important}#cv{pointer-events:none}
 .ph-acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex-shrink:0}.ph-retro{background:#fff;border:1.5px solid var(--line,#D9E1DD);color:var(--ink,#1C2B3A);font-weight:600}.ph-retro.miss{border-color:#D9A21B;background:#FFF8E6;color:#8A5A00}.ph-miss{display:block;margin-top:6px;color:#8A5A00!important;font-weight:600}
+.dc-ph:not(.ok){border-color:var(--line,#D9E1DD);background:var(--surface,#fff)}.dc-ph:not(.ok) .dc-req{background:#8FA3A0}
 </style>
 </head>
 <body>
@@ -2744,8 +2745,8 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
     </div>
     <div class="dc-sum" id="dcSum"></div>
     <div class="dc-ph" id="dcPh">
-      <div class="dc-ph-h"><b>ภาพผิวหนังก่อนจำหน่าย</b><span class="dc-req">จำเป็น</span></div>
-      <p class="dc-ph-n">ถ่ายผิวหนังบริเวณเสี่ยงและแผลทุกตำแหน่งเพื่อเป็นหลักฐาน · ภาพนี้<b>เก็บไว้ 3 เดือนหลังจำหน่าย/ย้ายออก</b> แล้วลบอัตโนมัติ</p>
+      <div class="dc-ph-h"><b>ภาพผิวหนังก่อนจำหน่าย</b><span class="dc-req">ไม่บังคับ</span></div>
+      <p class="dc-ph-n">ถ่ายหรือไม่ถ่ายก็ได้ · ถ้าถ่าย ควรถ่ายผิวหนังบริเวณเสี่ยงและแผลทุกตำแหน่งเพื่อเป็นหลักฐาน · ภาพนี้<b>เก็บไว้ 3 เดือนหลังจำหน่าย/ย้ายออก</b> แล้วลบอัตโนมัติ</p>
       <div class="dc-sites" id="dcSites" role="group" aria-label="ตำแหน่งที่ถ่าย"></div>
       <div class="dc-shots" id="dcShots"></div>
       <div class="dc-ph-b"><button type="button" class="btn primary" id="dcCam">ถ่ายภาพ</button><button type="button" class="btn ghost" id="dcLib">เลือกจากคลังภาพ</button></div>
@@ -7555,15 +7556,14 @@ function dcPhPaint(){const hn=$("hn").value.trim();if(hn!==dcDraftHN){dcDraft=[]
   $("dcSites").querySelectorAll("button").forEach(b=>b.onclick=()=>{dcSite=b.textContent;dcPhPaint()});
   $("dcShots").innerHTML=dcDraft.map((p,i)=>`<figure><img alt="ภาพ ${esc(p.place)}" src="${p.img}"><figcaption>${esc(p.place)}</figcaption><button type="button" data-i="${i}" aria-label="ลบภาพนี้">×</button></figure>`).join("");
   $("dcShots").querySelectorAll("button").forEach(b=>b.onclick=()=>{dcDraft.splice(+b.dataset.i,1);dcPhPaint()});
-  $("dcPh").classList.toggle("ok",dcDraft.length>0);$("dcPh").querySelector(".dc-req").textContent=dcDraft.length?`ถ่ายแล้ว ${dcDraft.length} ภาพ`:"จำเป็น";
+  $("dcPh").classList.toggle("ok",dcDraft.length>0);$("dcPh").querySelector(".dc-req").textContent=dcDraft.length?`ถ่ายแล้ว ${dcDraft.length} ภาพ`:"ไม่บังคับ";
   $("dcCam").disabled=$("dcLib").disabled=!hn}
 async function dcAddFiles(files){for(const f of [...(files||[])]){try{dcDraft.push({place:dcSite,img:await dcShrink(f),t:Date.now()})}catch(e){toast("เปิดภาพไม่ได้")}}dcPhPaint()}
 $("dcCam").onclick=()=>$("dcFileCam").click();$("dcLib").onclick=()=>$("dcFileLib").click();
 ["dcFileCam","dcFileLib"].forEach(id=>$(id).addEventListener("change",e=>{dcAddFiles(e.target.files);e.target.value=""}));
 {const _dp=dcPaint;dcPaint=function(){const r=_dp.apply(this,arguments);try{dcPhPaint()}catch(e){}return r}}
 {const _dc=$("dcBtn").onclick;$("dcBtn").onclick=function(){const hn=$("hn").value.trim();if(!hn)return;
-  if(!dcDraft.length||dcDraftHN!==hn){advise("ถ่ายภาพก่อนจำหน่าย","ต้องถ่ายภาพผิวหนังผู้ป่วยก่อนจำหน่ายอย่างน้อย 1 ภาพ เพื่อเป็นหลักฐาน","--s1","!");try{$("dcPh").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}return}
-  const shots=dcDraft.slice(),n0=hist.length;const r=_dc.apply(this,arguments);
+  const shots=(dcDraftHN===hn?dcDraft:[]).slice(),n0=hist.length;const r=_dc.apply(this,arguments);
   const rec=hist.length>0?hist.at(-1):null;
   if(rec&&rec.type==="discharge"&&rec.hn===hn&&!rec.dc.photos){rec.dc.photos=shots.length;saveHist(hist);
     const ot=rec.ot||"",tm=rec.dc.time||"";
