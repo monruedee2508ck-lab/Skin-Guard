@@ -2112,6 +2112,7 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .sk-retro{display:flex;flex-direction:column;gap:6px}.sk-retro[hidden]{display:none!important}.sk-retro .lbl{font-size:.8rem;font-weight:600;color:var(--muted)}.sk-retro .seg2{display:flex;gap:6px}.sk-retro .seg2 button{flex:1}.sk-retro small{font-size:.76rem;color:var(--muted)}
 .sk-retro .sk-shifts{display:flex;flex-wrap:wrap;gap:6px}.sk-retro .sk-shifts button{flex:1 1 45%;min-height:40px;border-radius:12px;border:1.5px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-size:.85rem;font-weight:600;color:var(--ink,#1C2B3A);padding:6px 8px}.sk-retro .sk-shifts button[aria-pressed="true"]{background:var(--teal,#0B7F72);border-color:var(--teal,#0B7F72);color:#fff}
 #liveOpen,#camSize,#liveFail,label[for="rulerOn"],a.mk-pdf,#photoTools .tabs,#autoStatus,#hint,#photoTools>.grid,#photoTools>.row,#photoCalc,#cvOut,#applySize,#aiBox,#aiNote{display:none!important}#cv{pointer-events:none}
+.ph-acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex-shrink:0}.ph-retro{background:#fff;border:1.5px solid var(--line,#D9E1DD);color:var(--ink,#1C2B3A);font-weight:600}.ph-retro.miss{border-color:#D9A21B;background:#FFF8E6;color:#8A5A00}.ph-miss{display:block;margin-top:6px;color:#8A5A00!important;font-weight:600}
 </style>
 </head>
 <body>
@@ -7837,7 +7838,7 @@ function skRetroSet(p){p=p||shPrev();if(!p)return false;$("skDate").value=p.d;$(
 function shMissing(hn,adm){return shList().filter(p=>!phHas(hn,p.d+"|"+p.k)&&!(+adm>0&&p.end<=+adm))}
 {const _ai=alertItems;alertItems=function(){const out=_ai.apply(this,arguments);try{if(phReady)ptList().forEach(x=>{const m=shMissing(x.p.hn,x.p.adm);if(!m.length)return;
   out.push({c:"--sky",hn:x.p.hn,t:`ถ่ายภาพผิวหนังย้อนหลัง ${m.map(shLabel).join(", ")}`,d:`HN ${x.p.hn}${x.p.name?" · "+x.p.name:""} · ลงย้อนหลังได้ภายใน 1 วัน`,go:"skinshot",retro:true})})}catch(e){}return out}}
-{const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="skinshot"&&skRetroWant){skRetroWant=false;setTimeout(()=>{try{if(skKindNow()==="daily"){const rec=loadPatientRec(realHN())||{},m=shMissing(realHN(),rec.adm);skRetroSet(m[0])}}catch(e){}},400)}return r}}
+{const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="skinshot"&&skRetroWant){skRetroWant=false;setTimeout(()=>{try{if(skKindNow()==="daily"){const rec=loadPatientRec(realHN())||{},m=shMissing(realHN(),rec.adm);skRetroSet(skRetroPick||m[0]);skRetroPick=null}}catch(e){}},400)}return r}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hmTodoList .al-item");if(b&&/ย้อนหลัง/.test(b.textContent))skRetroWant=true},true);
 setInterval(()=>{try{if(!$("skDT").hidden)skRetroPaint()}catch(e){}},60000);
 {const _sv=skSave;skSave=async function(){const sel=skShiftSel(),past=!(sel.d===phToday()&&sel.k===shiftNow());const r=await _sv.apply(this,arguments);try{if(past&&$("skinDraft").hidden){const p=shList().find(q=>q.d===sel.d&&q.k===sel.k);if(p)skRetroSet(p)}}catch(e){}return r};$("skinSave").onclick=skSave}
@@ -7864,6 +7865,15 @@ var _syncEnqRaw=syncEnq;
 try{$("rulerOn").checked=false;live.pend=false}catch(e){}
 {const st2=document.querySelector('#liveOpen')&&document.querySelector('#liveOpen').closest('section');if(st2){const n=st2.querySelector('p.note');if(n)n.textContent="ถ่ายภาพให้เห็นทั้งแผลและผิวหนังรอบแผล ถือกล้องตั้งฉากกับแผล แสงสว่างพอ ไม่ให้เห็นใบหน้าหรือชื่อผู้ป่วยในภาพ · วัดขนาดแผลด้วยไม้บรรทัดจริง แล้วกรอกในข้อ 3"}
   const lb=document.querySelector('label[for="photo"].filebtn.alt');if(lb){lb.classList.remove("alt");lb.classList.add("primary");lb.childNodes[0].nodeValue="ถ่ายภาพแผล"}}
+/* ===== "ลงย้อนหลัง" button on the patient's shift-photo card ===== */
+var skRetroPick=null;
+function skRetroGo(p){skRetroPick=p||null;skRetroWant=true;go("skinshot")}
+{const _o=phOvPaint;phOvPaint=function(){const r=_o.apply(this,arguments);try{const box=$("pvPh"),hn=realHN();if(!box||!hn||!shList().length)return r;
+  const strip=box.querySelector(".ph-strip");if(!strip)return r;const rec=loadPatientRec(hn)||{},m=shMissing(hn,rec.adm);
+  const acts=document.createElement("div");acts.className="ph-acts";const g=$("pvPhGo");if(g)acts.append(g);
+  const b=document.createElement("button");b.type="button";b.id="pvPhRetro";b.className="btn sm ph-retro"+(m.length?" miss":"");
+  b.textContent=m.length?`ลงย้อนหลัง (${m.length})`:"ลงย้อนหลัง";b.onclick=()=>skRetroGo(m[0]||shPrev());acts.append(b);strip.append(acts);
+  if(m.length){const tx=strip.querySelector(":scope>div");if(tx){const s=document.createElement("small");s.className="ph-miss";s.textContent="ยังขาดภาพ "+m.map(shLabel).join(", ")+" · ลงย้อนหลังได้ภายใน 1 วัน";tx.append(s)}}}catch(e){}return r}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
