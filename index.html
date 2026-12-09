@@ -2110,6 +2110,8 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 .seg2.sk-onlyday button[data-kind="daily"]{pointer-events:none}
 .pv-del{margin:18px 2px 8px;padding:16px 18px;border:1.5px dashed #E3A7B4;border-radius:18px;background:#FFF6F8;display:flex;flex-direction:column;gap:6px}.pv-del b{color:#9B2F47;font-size:15px}.pv-del small{color:var(--muted,#5E6E7C);line-height:1.5}.pv-del .btn{align-self:flex-start;margin-top:6px;color:#9B2F47;border:1.5px solid #E3A7B4;background:#fff}.pv-del .btn.arm{background:#B9465F;color:#fff;border-color:#B9465F}
 .sk-retro{display:flex;flex-direction:column;gap:6px}.sk-retro[hidden]{display:none!important}.sk-retro .lbl{font-size:.8rem;font-weight:600;color:var(--muted)}.sk-retro .seg2{display:flex;gap:6px}.sk-retro .seg2 button{flex:1}.sk-retro small{font-size:.76rem;color:var(--muted)}
+.sk-retro .sk-shifts{display:flex;flex-wrap:wrap;gap:6px}.sk-retro .sk-shifts button{flex:1 1 45%;min-height:40px;border-radius:12px;border:1.5px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-size:.85rem;font-weight:600;color:var(--ink,#1C2B3A);padding:6px 8px}.sk-retro .sk-shifts button[aria-pressed="true"]{background:var(--teal,#0B7F72);border-color:var(--teal,#0B7F72);color:#fff}
+#liveOpen,#camSize,#liveFail,label[for="rulerOn"],a.mk-pdf,#photoTools .tabs,#autoStatus,#hint,#photoTools>.grid,#photoTools>.row,#photoCalc,#cvOut,#applySize,#aiBox,#aiNote{display:none!important}#cv{pointer-events:none}
 </style>
 </head>
 <body>
@@ -7804,35 +7806,41 @@ function pvDelPaint(){const pg=$("page-overview");if(!pg)return;let box=$("pvDel
       setTimeout(()=>{if(b.isConnected&&b.dataset.arm){delete b.dataset.arm;b.textContent="ลบผู้ป่วย";b.classList.remove("arm")}},4000);return}
     ptHardDelete(hn)}}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{pvDelPaint()}catch(e){}return r}}
-/* ===== late entry: photos for a shift may be added up to 2 hours after that shift ends ===== */
-var SH_GRACE_H=2,SH_END={n:"08:00",m:"16:00",a:"24:00"},SH_LAST={n:"07:59",m:"15:59",a:"23:59"};
+/* ===== late entry: daily skin photos may be added for any shift that ended within the last 1 day (24 h) ===== */
+var SH_BACK_H=24,SH_LAST={n:"07:59",m:"15:59",a:"23:59"};
 function shDayAdd(d,n){const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
-function shPrev(){const h=new Date().getHours(),t=phToday();
-  if(h>=8&&h<8+SH_GRACE_H)return {d:t,k:"n",until:"10:00"};if(h>=16&&h<16+SH_GRACE_H)return {d:t,k:"m",until:"18:00"};
-  if(h<SH_GRACE_H)return {d:shDayAdd(t,-1),k:"a",until:"02:00"};return null}
+function shEnd(d,k){return new Date((k==="a"?shDayAdd(d,1):d)+"T"+(k==="n"?"08:00":k==="m"?"16:00":"00:00")+":00+07:00").getTime()}
+function shDateTH(d){try{return new Date(d+"T00:00:00+07:00").toLocaleDateString("th-TH",{day:"numeric",month:"short"})}catch(e){return d}}
+function shLabel(p){return `${SHIFT_TH[p.k]} ${shDateTH(p.d)}`}
+function shList(){const now=Date.now(),t=phToday(),out=[];
+  for(let i=0;i>=-2;i--){const d=shDayAdd(t,i);["a","m","n"].forEach(k=>{const e=shEnd(d,k);if(e<=now&&now-e<=SH_BACK_H*3600e3)out.push({d,k,end:e})})}
+  return out.sort((a,b)=>b.end-a.end)}
+function shPrev(){return shList()[0]||null}
 function shKeyOf(d,t){const k=phShift(t);return d&&k?d+"|"+k:""}
-function shAllowed(d,t){const k=shKeyOf(d,t);if(!k)return false;if(k===phShiftKey())return true;const p=shPrev();return !!p&&k===p.d+"|"+p.k}
+function shAllowed(d,t){const k=shKeyOf(d,t);if(!k)return false;if(k===phShiftKey())return true;return shList().some(p=>k===p.d+"|"+p.k)}
 function skShiftSel(){const d=$("skDate").value,t=$("skTime").value,k=phShift(t);if(d&&k&&shAllowed(d,t))return {d,k};return {d:phToday(),k:shiftNow()}}
 var skRetroWant=false;
-function skRetroPaint(){const box=$("skDT");if(!box)return;let r=$("skRetro");const p=shPrev();
-  if(!p||box.hidden){if(r)r.hidden=true;return}
+function skRetroPaint(){const box=$("skDT");if(!box)return;let r=$("skRetro");const L=shList();
+  if(!L.length||box.hidden){if(r)r.hidden=true;return}
   if(!r){r=document.createElement("div");r.id="skRetro";r.className="sk-retro";box.insertBefore(r,box.children[1]||null)}
-  const sel=skShiftSel(),isPrev=sel.d===p.d&&sel.k===p.k;r.hidden=false;
-  r.innerHTML=`<span class="lbl">ลงภาพของเวร</span><div class="seg2"><button type="button" data-w="now" aria-pressed="${!isPrev}">${SHIFT_TH[shiftNow()]} (ตอนนี้)</button><button type="button" data-w="prev" aria-pressed="${isPrev}">ย้อนหลัง ${SHIFT_TH[p.k]}</button></div><small>ลงภาพ${SHIFT_TH[p.k]}ย้อนหลังได้ถึง ${p.until} น.</small>`;
-  r.querySelector('[data-w="now"]').onclick=()=>{skNowFill();skRender();if(skinDraft)skDraftRender()};
-  r.querySelector('[data-w="prev"]').onclick=()=>skRetroSet()}
-function skRetroSet(){const p=shPrev();if(!p)return false;$("skDate").value=p.d;$("skTime").value=SH_LAST[p.k];skDTedit=true;skRender();if(skinDraft)skDraftRender();return true}
+  const sel=skShiftSel(),isNow=sel.d===phToday()&&sel.k===shiftNow(),hn=realHN();r.hidden=false;
+  r.innerHTML=`<span class="lbl">ลงภาพของเวร</span><div class="sk-shifts"><button type="button" data-i="-1" aria-pressed="${isNow}">${SHIFT_TH[shiftNow()]} (ตอนนี้)</button>`+
+    L.map((p,i)=>{const has=hn&&phHas(hn,p.d+"|"+p.k);return `<button type="button" data-i="${i}" aria-pressed="${!isNow&&sel.d===p.d&&sel.k===p.k}">${shLabel(p)}${has?" ✓":""}</button>`}).join("")+
+    `</div><small>ลงภาพย้อนหลังได้ไม่เกิน 1 วัน (เวรที่จบไปไม่เกิน 24 ชั่วโมง)</small>`;
+  r.querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i<0){skNowFill();skRender();if(skinDraft)skDraftRender()}else skRetroSet(L[i])})}
+function skRetroSet(p){p=p||shPrev();if(!p)return false;$("skDate").value=p.d;$("skTime").value=SH_LAST[p.k];skDTedit=true;skRender();if(skinDraft)skDraftRender();return true}
 {const _w=skWhen;skWhen=function(){const r=_w.apply(this,arguments);if(!r)return r;if(isAdmin()||shAllowed(r.date,r.time))return r;
-  const p=shPrev();skMsg(`ลงภาพได้เฉพาะ${SHIFT_TH[shiftNow()]}ปัจจุบัน`+(p?` หรือ${SHIFT_TH[p.k]}ย้อนหลังถึง ${p.until} น.`:" (ย้อนหลังได้ไม่เกิน 2 ชั่วโมงหลังจบเวร)"),true);$("skTime").focus();return null}}
+  skMsg(`ลงภาพได้เฉพาะ${SHIFT_TH[shiftNow()]}ปัจจุบัน หรือย้อนหลังไม่เกิน 1 วัน (เวรที่จบไปไม่เกิน 24 ชั่วโมง)`,true);$("skTime").focus();return null}}
 {const _r=skRender;skRender=function(){const x=_r.apply(this,arguments);try{skRetroPaint()}catch(e){}return x}}
 ["skDate","skTime"].forEach(id=>$(id).addEventListener("change",()=>{try{skRender()}catch(e){}}));
-/* to-do: shift that just ended and still has no photo */
-{const _ai=alertItems;alertItems=function(){const out=_ai.apply(this,arguments);try{const p=shPrev();if(phReady&&p){const k=p.d+"|"+p.k;
-  ptList().filter(x=>!phHas(x.p.hn,k)).forEach(x=>out.push({c:"--sky",hn:x.p.hn,t:`ถ่ายภาพผิวหนัง${SHIFT_TH[p.k]} (ย้อนหลังได้ถึง ${p.until} น.)`,d:`HN ${x.p.hn}${x.p.name?" · "+x.p.name:""} · ${SHIFT_TH[p.k]}ยังไม่มีภาพในคลังภาพ`,go:"skinshot",retro:true}))}}catch(e){}return out}}
-{const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="skinshot"&&skRetroWant){skRetroWant=false;setTimeout(()=>{try{if(skKindNow()==="daily")skRetroSet()}catch(e){}},400)}return r}}
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hmTodoList .al-item");if(b&&/ย้อนหลังได้ถึง/.test(b.textContent))skRetroWant=true},true);
+/* to-do: one item per patient listing past shifts (last 24 h, since admission) that still have no photo */
+function shMissing(hn,adm){return shList().filter(p=>!phHas(hn,p.d+"|"+p.k)&&!(+adm>0&&p.end<=+adm))}
+{const _ai=alertItems;alertItems=function(){const out=_ai.apply(this,arguments);try{if(phReady)ptList().forEach(x=>{const m=shMissing(x.p.hn,x.p.adm);if(!m.length)return;
+  out.push({c:"--sky",hn:x.p.hn,t:`ถ่ายภาพผิวหนังย้อนหลัง ${m.map(shLabel).join(", ")}`,d:`HN ${x.p.hn}${x.p.name?" · "+x.p.name:""} · ลงย้อนหลังได้ภายใน 1 วัน`,go:"skinshot",retro:true})})}catch(e){}return out}}
+{const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="skinshot"&&skRetroWant){skRetroWant=false;setTimeout(()=>{try{if(skKindNow()==="daily"){const rec=loadPatientRec(realHN())||{},m=shMissing(realHN(),rec.adm);skRetroSet(m[0])}}catch(e){}},400)}return r}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#hmTodoList .al-item");if(b&&/ย้อนหลัง/.test(b.textContent))skRetroWant=true},true);
 setInterval(()=>{try{if(!$("skDT").hidden)skRetroPaint()}catch(e){}},60000);
-{const _sv=skSave;skSave=async function(){const p=shPrev(),sel=skShiftSel(),was=!!p&&sel.d===p.d&&sel.k===p.k;const r=await _sv.apply(this,arguments);try{if(was&&$("skinDraft").hidden&&shPrev())skRetroSet()}catch(e){}return r};$("skinSave").onclick=skSave}
+{const _sv=skSave;skSave=async function(){const sel=skShiftSel(),past=!(sel.d===phToday()&&sel.k===shiftNow());const r=await _sv.apply(this,arguments);try{if(past&&$("skinDraft").hidden){const p=shList().find(q=>q.d===sel.d&&q.k===sel.k);if(p)skRetroSet(p)}}catch(e){}return r};$("skinSave").onclick=skSave}
 /* ===== discharged patients stay gone: tombstones stop a device that still had the patient open from re-uploading it ===== */
 function goneMap(){try{return JSON.parse(localStorage.getItem("pi-gone")||"{}")||{}}catch(e){return {}}}
 function goneSet(m){try{localStorage.setItem("pi-gone",JSON.stringify(m))}catch(e){}}
@@ -7852,6 +7860,10 @@ var ptAdmNew="";
     if(curHN&&!loadPatientRec(curHN)&&before.has(String(curHN))&&goneHas(curHN)){try{blankPatientForm()}catch(e){}try{renderPL()}catch(e){}}
     if(healed){try{homePaint()}catch(e){}try{taskBadge()}catch(e){}syncSoon(1500)}}catch(e){}return r}}
 var _syncEnqRaw=syncEnq;
+/* ===== wound photo = photo only: on-screen measuring tools removed (size is measured with a real ruler and typed in step 3) ===== */
+try{$("rulerOn").checked=false;live.pend=false}catch(e){}
+{const st2=document.querySelector('#liveOpen')&&document.querySelector('#liveOpen').closest('section');if(st2){const n=st2.querySelector('p.note');if(n)n.textContent="ถ่ายภาพให้เห็นทั้งแผลและผิวหนังรอบแผล ถือกล้องตั้งฉากกับแผล แสงสว่างพอ ไม่ให้เห็นใบหน้าหรือชื่อผู้ป่วยในภาพ · วัดขนาดแผลด้วยไม้บรรทัดจริง แล้วกรอกในข้อ 3"}
+  const lb=document.querySelector('label[for="photo"].filebtn.alt');if(lb){lb.classList.remove("alt");lb.classList.add("primary");lb.childNodes[0].nodeValue="ถ่ายภาพแผล"}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
