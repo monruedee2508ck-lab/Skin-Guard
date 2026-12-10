@@ -2114,6 +2114,11 @@ body.role-na .na-badge{display:inline-block;margin-left:4px;white-space:nowrap;f
 #liveOpen,#camSize,#liveFail,label[for="rulerOn"],a.mk-pdf,#photoTools .tabs,#autoStatus,#hint,#photoTools>.grid,#photoTools>.row,#photoCalc,#cvOut,#applySize,#aiBox,#aiNote{display:none!important}#cv{pointer-events:none}
 .ph-acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex-shrink:0}.ph-retro{background:#fff;border:1.5px solid var(--line,#D9E1DD);color:var(--ink,#1C2B3A);font-weight:600}.ph-retro.miss{border-color:#D9A21B;background:#FFF8E6;color:#8A5A00}.ph-miss{display:block;margin-top:6px;color:#8A5A00!important;font-weight:600}
 .dc-ph:not(.ok){border-color:var(--line,#D9E1DD);background:var(--surface,#fff)}.dc-ph:not(.ok) .dc-req{background:#8FA3A0}
+nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap:10px;margin:2px 2px 10px}body[data-page="prevent"] .pt-back,body[data-page="wound"] .pt-back,body[data-page="plan"] .pt-back,body[data-page="record"] .pt-back,body[data-page="trend"] .pt-back{display:flex}.pt-back span{font-weight:700;color:var(--navy,#12324A)}
+.pv-quick{grid-column:1/-1;display:flex;flex-direction:column;gap:12px}.q-big{display:grid;grid-template-columns:1fr 1fr;gap:12px}.q-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 10px;border-radius:20px;border:0;font:inherit;color:#fff;background:var(--teal,#0B7F72);box-shadow:0 6px 16px rgba(11,127,114,.25);cursor:pointer}.q-btn.q-wd{background:#B9465F;box-shadow:0 6px 16px rgba(185,70,95,.22)}.q-btn .q-ic{font-size:30px;line-height:1}.q-btn b{font-size:1.08rem}.q-btn small{opacity:.9;font-size:.78rem}
+.q-one{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;border-radius:18px;border:1.5px solid var(--line,#D9E1DD);background:var(--surface,#fff);font:inherit;color:var(--ink,#1C2B3A);cursor:pointer}.q-one .q-ic{font-size:24px}.q-one b{display:block;font-size:1rem}.q-one small{display:block;color:var(--muted,#5E6E7C);font-size:.8rem;margin-top:2px}.q-one.arm{border-color:var(--teal,#0B7F72);background:#E3F3EF}.q-one.done{border-color:color-mix(in srgb,var(--ok,#1a9b6c) 50%,transparent);background:color-mix(in srgb,var(--ok,#1a9b6c) 6%,var(--surface,#fff))}
+.q-more{border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line,#D9E1DD);padding:4px 14px}.q-more summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--muted,#5E6E7C)}.q-links{display:flex;flex-direction:column;gap:8px;padding-bottom:12px}.q-links button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-weight:600;color:var(--navy,#12324A)}
+.sk-cov{display:block;margin-top:4px;color:#8A5A00;font-weight:600;line-height:1.45}
 </style>
 </head>
 <body>
@@ -7772,8 +7777,8 @@ function skAdmitDone(){const c=(skinCache||[]).filter(r=>r&&r.kind==="admit");if
 {const _m=rmMove;rmMove=function(n){if(!n){try{rmRestore()}catch(e){}n=document.querySelector("#skinFold>.fold-body");if(!n)return}return _m.call(this,n)}}
 {const _r=skRender;skRender=function(){const x=_r.apply(this,arguments);try{const done=skAdmitDone(),b=document.querySelector('[data-kind="admit"]');if(b)b.hidden=done;{const dy=document.querySelector('[data-kind="daily"]');if(dy)dy.textContent=done?"ประจำเวร":"ประจำวัน"}
   const g=b&&b.parentNode;if(g)g.classList.toggle("sk-onlyday",done);if(done&&skinKind==="admit")skinKind=null;
-  if(done){const _ws=skShiftSel(),t=_ws.d,sh=_ws.k,S=SHIFT_TH[sh],mine=(skinCache||[]).filter(r=>r.date===t&&phShift(r.time)===sh),dn=new Set(mine.map(r=>r.site)),need=SK_SITES.filter(z=>z[4]&&!dn.has(z[0])).map(z=>z[1]);
-    $("skinProg").innerHTML=`${S}ถ่ายแล้ว <b>${dn.size}</b> ตำแหน่ง`+(need.length?` · เหลือ ${need.join(", ")}`:" · ครบตำแหน่งหลักแล้ว");
+  if(done){const _ws=skShiftSel(),t=_ws.d,sh=_ws.k,S=SHIFT_TH[sh],mine=(skinCache||[]).filter(r=>r.date===t&&phShift(r.time)===sh),dn=new Set(mine.map(r=>r.site)),_cv=skCovered(realHN()),need=SK_SITES.filter(z=>z[4]&&!dn.has(z[0])&&!_cv.has(z[0])).map(z=>z[1]);
+    $("skinProg").innerHTML=`${S}ถ่ายแล้ว <b>${dn.size}</b> ตำแหน่ง`+(need.length?` · เหลือ ${need.join(", ")}`:" · ครบตำแหน่งหลักแล้ว")+(_cv.size?`<br><small class="sk-cov">${skCoveredLabels(realHN()).join(", ")} มีแผลปิดวัสดุปิดแผลอยู่ ไม่ต้องถ่ายทุกเวร · ถ่ายตอนเปิดทำแผลในหน้า "บันทึกแผล"</small>`:"");
     const sm=$("skinSum");if(sm){sm.className="fs-m"+(need.length?" warn":" done");sm.textContent=need.length?`${S} เหลือ ${need.length} ตำแหน่ง`:`${S} ครบ ${dn.size} ตำแหน่ง`}
     const lb={};SK_SITES.forEach(z=>lb[z[1]]=z[0]);$("siteChips").querySelectorAll("button").forEach(c=>{const k=lb[c.textContent];if(k)c.classList.toggle("done",dn.has(k))})}
   const kk=$("rmKick");if(kk)kk.textContent=kk.textContent.replace(/แรกรับ \/ ประจำวัน/,done?"ประจำเวร":"แรกรับ / ประจำวัน")}catch(e){}return x}}
@@ -7874,6 +7879,40 @@ function skRetroGo(p){skRetroPick=p||null;skRetroWant=true;go("skinshot")}
   const b=document.createElement("button");b.type="button";b.id="pvPhRetro";b.className="btn sm ph-retro"+(m.length?" miss":"");
   b.textContent=m.length?`ลงย้อนหลัง (${m.length})`:"ลงย้อนหลัง";b.onclick=()=>skRetroGo(m[0]||shPrev());acts.append(b);strip.append(acts);
   if(m.length){const tx=strip.querySelector(":scope>div");if(tx){const s=document.createElement("small");s.className="ph-miss";s.textContent="ยังขาดภาพ "+m.map(shLabel).join(", ")+" · ลงย้อนหลังได้ภายใน 1 วัน";tx.append(s)}}}catch(e){}return r}}
+/* ===== simpler patient page: big actions on the status page, other tabs under "ดูเพิ่มเติม"; one-tap shift record ===== */
+function qsSavedNow(hn){const k=phShiftKey();return hist.filter(h=>!h.ex&&String(h.hn)===String(hn)&&h.recTime&&(h.recDate+"|"+phShift(h.recTime))===k).sort((a,b)=>b.id-a.id)[0]||null}
+function qsQuick(btn){const hn=realHN();if(!hn)return;
+  if(isNA()){toast("การลงชื่อบันทึกทางการพยาบาลทำได้เฉพาะพยาบาลวิชาชีพ");return}
+  const ws=(wounds||[]).filter(w=>w.stage);if(bradenTotal()==null&&!ws.length){toast("ลงคะแนน Braden แรกรับก่อน");go("prevent");return}
+  if(!btn.dataset.arm){btn.dataset.arm=1;btn.classList.add("arm");btn.querySelector("b").textContent="แตะอีกครั้งเพื่อลงชื่อและบันทึก";setTimeout(()=>{if(btn.isConnected&&btn.dataset.arm){delete btn.dataset.arm;btn.classList.remove("arm");btn.querySelector("b").textContent="ผิวหนังปกติ ไม่มีการเปลี่ยนแปลง"}},4000);return}
+  try{update()}catch(e){}
+  if(!$("nurseName").value.trim()){const u=otGet()||{};if(u.name)$("nurseName").value=u.name}
+  if(!$("nurseName").value.trim()){toast("ใส่ชื่อพยาบาลผู้บันทึกก่อน");go("record");return}
+  recNow();const ex=$("note").value,cov=skCoveredLabels(hn),line=`■ ประเมินผิวหนัง${SHIFT_TH[shiftNow()]}: ผิวหนังปกติ ไม่มีการเปลี่ยนแปลงจากเวรก่อน`+(cov.length?` · ${cov.join(", ")} ปิดวัสดุปิดแผลไว้ ประเมินเมื่อเปิดทำแผล`:"");
+  $("note").value=ex.trim()+"\n"+line;
+  try{$("save").click()}finally{$("note").value=ex}}
+function qsPaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box=$("pvQuick");
+  if(!box){box=document.createElement("section");box.id="pvQuick";box.className="pv-quick";g.prepend(box)}else if(box.parentNode!==g||g.firstChild!==box)g.prepend(box);
+  const sv=qsSavedNow(hn),S=SHIFT_TH[shiftNow()],shotOK=phHas(hn,phShiftKey());
+  box.innerHTML=`<div class="q-big"><button type="button" class="q-btn q-cam" id="qCam"><span class="q-ic">&#128247;</span><b>ถ่ายภาพ${S}</b><small>${shotOK?"ถ่ายแล้ว · เพิ่มภาพได้":"ปุ่มกระดูกที่เสี่ยง"}</small></button>
+    <button type="button" class="q-btn q-wd" id="qWound"><span class="q-ic">&#129657;</span><b>บันทึกแผล</b><small>ประเมิน / ติดตามแผล</small></button></div>
+    <button type="button" class="q-one${sv?" done":""}" id="qOne"><span class="q-ic">${sv?"&#9989;":"&#9997;&#65039;"}</span><span><b>${sv?`บันทึก${S}แล้ว`:"ผิวหนังปกติ ไม่มีการเปลี่ยนแปลง"}</b><small>${sv?`ลงชื่อ ${esc(sv.nurse||"")} เวลา ${esc(sv.recTime||"")} น. · แตะเพื่อบันทึกซ้ำ`:`ลงชื่อและบันทึกทางการพยาบาล${S}ในแตะเดียว`+(shotOK?"":" · ยังไม่ได้ถ่ายภาพเวรนี้")}</small></span></button>
+    <details class="q-more"><summary>ดูเพิ่มเติม</summary><div class="q-links">
+      <button type="button" data-g="prevent">ประเมินความเสี่ยง (Braden)</button><button type="button" data-g="plan">แผนการดูแล</button><button type="button" data-g="record">บันทึกทางการพยาบาล (แก้ไขเอง)</button></div></details>`;
+  $("qCam").onclick=()=>go("skinshot");$("qWound").onclick=()=>go("wound");
+  $("qOne").onclick=function(){if(sv&&!this.dataset.re){this.dataset.re=1;delete this.dataset.arm}qsQuick(this)};
+  box.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>go(b.dataset.g))}
+{const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{qsPaint()}catch(e){console.error(e)}return r}}
+/* tabs replaced by a back bar on the assessment pages */
+{const nav=document.querySelector("nav.pagetabs");if(nav){const bk=document.createElement("div");bk.id="ptBack";bk.className="pt-back";bk.innerHTML='<button type="button" class="btn ghost sm">‹ กลับหน้าสถานะผู้ป่วย</button><span id="ptBackT"></span>';nav.after(bk);bk.querySelector("button").onclick=()=>go("overview")}}
+var PT_T={prevent:"ประเมินความเสี่ยง (Braden)",wound:"บันทึกแผล",plan:"แผนการดูแล",record:"บันทึกทางการพยาบาล",trend:"แนวโน้ม"};
+{const _g=go;go=function(pg){const r=_g.apply(this,arguments);try{const t=$("ptBackT");if(t)t.textContent=PT_T[document.body.dataset.page]||""}catch(e){}return r}}
+/* ===== a pressure injury under a dressing is not photographed every shift: photograph it when the dressing is opened ===== */
+function skWoundsOf(hn){try{if(String(hn)===String(realHN()))return wounds||[];return (loadPatientRec(hn)||{}).wounds||[]}catch(e){return []}}
+function skCovered(hn){const set=new Set();if(!hn)return set;skWoundsOf(hn).forEach(w=>{if(!w||!w.stage||w.stage==="none")return;SK_SITES.forEach(z=>{if(z[2]===w.site&&(!z[3]||z[3]===w.side))set.add(z[0])})});return set}
+function skCoveredLabels(hn){const c=skCovered(hn);return SK_SITES.filter(z=>c.has(z[0])).map(z=>z[1])}
+function skNeedSites(hn){const c=skCovered(hn);return SK_SITES.filter(z=>z[4]&&!c.has(z[0])).map(z=>z[0])}
+{const _h=phHas;phHas=function(hn,k){if(_h(hn,k))return true;try{return skCovered(hn).size>0&&skNeedSites(hn).length===0}catch(e){return false}}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
