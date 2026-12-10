@@ -2131,6 +2131,9 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .q-one.done .q-ic{background:linear-gradient(135deg,#2DB37F,#1A9B6C);color:#fff}.q-one.arm .q-ic{background:var(--teal,#0B7F72);color:#fff}.q-one .q-ic svg{width:18px;height:18px}
 .q-one b{font-size:.9rem!important}.q-one small{font-size:.74rem!important}
 .q-more{padding:0 12px!important;border-radius:14px!important}.q-more summary{padding:8px 0!important;font-size:.86rem}
+.ho-lab{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.ho-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ho-head b{font-size:1rem;color:var(--navy,#12324A)}.ho-opt{font-size:.72rem;font-weight:700;color:#fff;background:#8FA3A0;border-radius:99px;padding:2px 9px}.ho-head small{flex-basis:100%;color:var(--muted,#5E6E7C);font-weight:400}
+.ho-auto{margin:6px 0 12px;border:1px solid var(--line,#D9E1DD);border-radius:14px;padding:0 12px;background:var(--surface,#fff)}.ho-auto summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--muted,#5E6E7C);font-size:.88rem}.ho-auto[open]{padding-bottom:12px}
+.pv-ho{grid-column:1/-1;border-radius:16px;padding:12px 14px;background:#FFF8E6;border:1.5px solid #F0D58C}.pv-ho .ho-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pv-ho b{color:#8A5A00;font-size:.92rem}.pv-ho small{color:#8A5A00;opacity:.8;font-size:.75rem}.pv-ho p{margin:6px 0 0;white-space:pre-wrap;line-height:1.5;color:var(--ink,#1C2B3A)}
 </style>
 </head>
 <body>
@@ -4538,7 +4541,7 @@ function recNow(){const n=new Date();$("recDate").value=`${n.getFullYear()}-${St
 function fullNote(){
   const extra=$("noteExtra").value.trim(),name=$("nurseName").value.trim();
   const d=$("recDate").value,t=$("recTime").value;
-  return $("note").value.trim()+
+  return $("note").value.trim()+(extra?`\n■ โน้ตส่งเวร: ${extra}`:"")+
     `\n\nผู้บันทึก: ${name||"................................"}${(otGet()||{}).ot?" OT "+otGet().ot:""}\nวันที่ ${d?thDateLong(d):"..........."} เวลา ${t||"......"} น.`;
 }
 $("note").addEventListener("input",()=>{if($("note").value!==lastAutoNote){noteEdited=true;$("noteState").textContent="แก้ไขข้อความแล้ว ผลประเมินที่เปลี่ยนภายหลังจะไม่ทับข้อความนี้";$("noteRegen").hidden=false}});
@@ -7543,7 +7546,7 @@ function abNoteBlock(){const hn=$("hn").value.trim();if(!hn||typeof abCache==="u
 setTimeout(()=>{try{update()}catch(e){}},1800);
 /* ===== After a successful sign & save, return to the home page ===== */
 {const _sv3=$("save").onclick;$("save").onclick=function(){const real=()=>hist.filter(h=>!h.ex).length,n=real();const r=_sv3.apply(this,arguments);
-  if(real()>n){setTimeout(()=>{try{go("home");window.scrollTo({top:0,behavior:"smooth"});toast("บันทึกเรียบร้อยแล้ว")}catch(e){}},900)}return r}}
+  if(real()>n&&!svQuiet){setTimeout(()=>{try{go("home");window.scrollTo({top:0,behavior:"smooth"});toast("บันทึกเรียบร้อยแล้ว")}catch(e){}},900)}return r}}
 /* ===== Patient name entered as prefix + first name + last name ===== */
 var NM_PRE=["นางสาว","เด็กหญิง","เด็กชาย","Mrs.","Miss","Mr.","Ms.","นาง","นาย","ด.ญ.","ด.ช."];
 function nmSplit(full){full=String(full||"").trim().replace(/\s+/g," ");let pre="";for(const p of NM_PRE){if(full.startsWith(p)){pre=p;full=full.slice(p.length).trim();break}}
@@ -7925,6 +7928,34 @@ function skCovered(hn){const set=new Set();if(!hn)return set;skWoundsOf(hn).forE
 function skCoveredLabels(hn){const c=skCovered(hn);return SK_SITES.filter(z=>c.has(z[0])).map(z=>z[1])}
 function skNeedSites(hn){const c=skCovered(hn);return SK_SITES.filter(z=>z[4]&&!c.has(z[0])).map(z=>z[0])}
 {const _h=phHas;phHas=function(hn,k){if(_h(hn,k))return true;try{return skCovered(hn).size>0&&skNeedSites(hn).length===0}catch(e){return false}}}
+/* ===== nursing note = optional handover note; assessments are recorded automatically ===== */
+var svQuiet=false;
+function autoRecord(){try{const hn=realHN();if(!hn||!ptReady||isNA())return false;const meaningful=bradenTotal()!=null||(wounds||[]).some(w=>w.stage);
+  if(!meaningful||pvSig()===pvSavedSig(hn))return false;if(!$("nurseName").value.trim()){const u=otGet()||{};if(u.name)$("nurseName").value=u.name}if(!$("nurseName").value.trim())return false;
+  recNow();svQuiet=true;try{$("save").click()}finally{svQuiet=false}return true}catch(e){svQuiet=false;return false}}
+/* leaving an assessment page / switching patient / logging out: record silently instead of asking */
+lvAsk=function(proceed){autoRecord();proceed()};
+{const _g=go;go=function(pg){const cur=document.body.dataset.page;if(["prevent","wound","record","plan"].includes(cur)&&!["prevent","wound","record","plan"].includes(pg))autoRecord();return _g.apply(this,arguments)}}
+{const _cp=changePatient;changePatient=function(){try{autoRecord()}catch(e){}return _cp.apply(this,arguments)}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)try{autoRecord()}catch(e){}});
+{const _dp=draftPaint;draftPaint=function(){const r=_dp.apply(this,arguments);["pvDraft","rcDraft"].forEach(id=>{const el=$(id);if(el)el.hidden=true});return r}}
+/* handover text stored on the record and cleared for the next shift */
+{const _sv=$("save").onclick;$("save").onclick=function(){const ex=$("noteExtra").value.trim(),n=hist.length;const r=_sv.apply(this,arguments);
+  if(hist.length>n){const hn=realHN();if(ex){hist.slice(n).forEach(h=>{h.handover=ex});saveHist(hist)}$("noteExtra").value="";try{savePatient()}catch(e){}try{hoNotePaint()}catch(e){}}return r}}
+/* record page layout */
+{const sec=$("note").closest("section");if(sec){const h=sec.querySelector("h2");if(h)h.textContent="โน้ตส่งเวร";
+  const lab=$("noteExtra").closest("label");lab.hidden=false;lab.className="ho-lab";lab.firstChild.nodeValue="";
+  const head=document.createElement("div");head.className="ho-head";head.innerHTML='<b>ฝากถึงพยาบาลเวรถัดไป</b><span class="ho-opt">ไม่บังคับ</span><small>ลงหรือไม่ลงก็ได้ ผลประเมินและภาพถูกบันทึกให้อัตโนมัติแล้ว</small>';lab.prepend(head);
+  $("noteExtra").placeholder="เช่น แผลก้นกบมีกลิ่น ให้ติดตาม · ญาติขอพบแพทย์ · งดน้ำงดอาหารหลังเที่ยงคืน";$("noteExtra").rows=4;
+  const nh=sec.querySelector(".notehead");sec.insertBefore(lab,nh);
+  const det=document.createElement("details");det.className="ho-auto";det.innerHTML="<summary>ข้อความบันทึกทางการพยาบาล (สร้างอัตโนมัติจากผลประเมิน)</summary>";nh.before(det);det.append(nh,$("note"));
+  $("save").textContent="บันทึก"}}
+/* status page: last handover note for this patient */
+function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box=$("pvHoNote");const H=hist.filter(h=>!h.ex&&String(h.hn)===String(hn)&&h.handover).sort((a,b)=>b.id-a.id)[0];
+  if(!H||Date.now()-(+H.id||0)>36*3600e3){if(box)box.remove();return}
+  if(!box){box=document.createElement("section");box.id="pvHoNote";box.className="pv-ho"}const q=$("pvQuick");if(q)q.after(box);else g.prepend(box);
+  box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
+{const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
