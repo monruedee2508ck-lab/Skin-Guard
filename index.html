@@ -2119,6 +2119,18 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .q-one{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;border-radius:18px;border:1.5px solid var(--line,#D9E1DD);background:var(--surface,#fff);font:inherit;color:var(--ink,#1C2B3A);cursor:pointer}.q-one .q-ic{font-size:24px}.q-one b{display:block;font-size:1rem}.q-one small{display:block;color:var(--muted,#5E6E7C);font-size:.8rem;margin-top:2px}.q-one.arm{border-color:var(--teal,#0B7F72);background:#E3F3EF}.q-one.done{border-color:color-mix(in srgb,var(--ok,#1a9b6c) 50%,transparent);background:color-mix(in srgb,var(--ok,#1a9b6c) 6%,var(--surface,#fff))}
 .q-more{border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line,#D9E1DD);padding:4px 14px}.q-more summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--muted,#5E6E7C)}.q-links{display:flex;flex-direction:column;gap:8px;padding-bottom:12px}.q-links button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-weight:600;color:var(--navy,#12324A)}
 .sk-cov{display:block;margin-top:4px;color:#8A5A00;font-weight:600;line-height:1.45}
+.pv-quick{gap:10px!important}.q-big{gap:10px!important}
+.q-btn{flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:10px!important;padding:10px 12px!important;border-radius:16px!important;text-align:left;box-shadow:none!important;border:1.5px solid transparent!important}
+.q-btn.q-cam{background:#E4F4F1!important;border-color:#BFE3DC!important;color:#0B5F56!important}
+.q-btn.q-wd{background:#FBEDEF!important;border-color:#F1CBD3!important;color:#8E2E45!important}
+.q-btn .q-ic,.q-one .q-ic{width:38px;height:38px;flex-shrink:0;border-radius:12px;display:grid;place-items:center;font-size:0!important;color:#fff}
+.q-btn.q-cam .q-ic{background:linear-gradient(135deg,#14A394,#0B7F72)}.q-btn.q-wd .q-ic{background:linear-gradient(135deg,#D9667F,#B9465F)}
+.q-ic svg{width:21px;height:21px}.q-tx{display:flex;flex-direction:column;min-width:0}
+.q-btn b{font-size:.92rem!important;line-height:1.25}.q-btn small{font-size:.72rem!important;opacity:.85}
+.q-one{padding:9px 12px!important;border-radius:16px!important;gap:10px!important}.q-one .q-ic{width:32px;height:32px;border-radius:10px;background:#EEF2F1;color:var(--muted,#5E6E7C)}
+.q-one.done .q-ic{background:linear-gradient(135deg,#2DB37F,#1A9B6C);color:#fff}.q-one.arm .q-ic{background:var(--teal,#0B7F72);color:#fff}.q-one .q-ic svg{width:18px;height:18px}
+.q-one b{font-size:.9rem!important}.q-one small{font-size:.74rem!important}
+.q-more{padding:0 12px!important;border-radius:14px!important}.q-more summary{padding:8px 0!important;font-size:.86rem}
 </style>
 </head>
 <body>
@@ -7894,9 +7906,9 @@ function qsQuick(btn){const hn=realHN();if(!hn)return;
 function qsPaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box=$("pvQuick");
   if(!box){box=document.createElement("section");box.id="pvQuick";box.className="pv-quick";g.prepend(box)}else if(box.parentNode!==g||g.firstChild!==box)g.prepend(box);
   const sv=qsSavedNow(hn),S=SHIFT_TH[shiftNow()],shotOK=phHas(hn,phShiftKey());
-  box.innerHTML=`<div class="q-big"><button type="button" class="q-btn q-cam" id="qCam"><span class="q-ic">&#128247;</span><b>ถ่ายภาพ${S}</b><small>${shotOK?"ถ่ายแล้ว · เพิ่มภาพได้":"ปุ่มกระดูกที่เสี่ยง"}</small></button>
-    <button type="button" class="q-btn q-wd" id="qWound"><span class="q-ic">&#129657;</span><b>บันทึกแผล</b><small>ประเมิน / ติดตามแผล</small></button></div>
-    <button type="button" class="q-one${sv?" done":""}" id="qOne"><span class="q-ic">${sv?"&#9989;":"&#9997;&#65039;"}</span><span><b>${sv?`บันทึก${S}แล้ว`:"ผิวหนังปกติ ไม่มีการเปลี่ยนแปลง"}</b><small>${sv?`ลงชื่อ ${esc(sv.nurse||"")} เวลา ${esc(sv.recTime||"")} น. · แตะเพื่อบันทึกซ้ำ`:`ลงชื่อและบันทึกทางการพยาบาล${S}ในแตะเดียว`+(shotOK?"":" · ยังไม่ได้ถ่ายภาพเวรนี้")}</small></span></button>
+  box.innerHTML=`<div class="q-big"><button type="button" class="q-btn q-cam" id="qCam"><span class="q-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8.5 7l1.5-3h4l1.5 3"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><span class="q-tx"><b>ถ่ายภาพ${S}</b><small>${shotOK?"ถ่ายแล้ว · เพิ่มได้":"ปุ่มกระดูกที่เสี่ยง"}</small></span></button>
+    <button type="button" class="q-btn q-wd" id="qWound"><span class="q-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/></svg></span><span class="q-tx"><b>บันทึกแผล</b><small>ประเมิน / ติดตาม</small></span></button></div>
+    <button type="button" class="q-one${sv?" done":""}" id="qOne"><span class="q-ic">${sv?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'}</span><span><b>${sv?`บันทึก${S}แล้ว`:"ผิวหนังปกติ ไม่มีการเปลี่ยนแปลง"}</b><small>${sv?`ลงชื่อ ${esc(sv.nurse||"")} เวลา ${esc(sv.recTime||"")} น. · แตะเพื่อบันทึกซ้ำ`:`ลงชื่อและบันทึกทางการพยาบาล${S}ในแตะเดียว`+(shotOK?"":" · ยังไม่ได้ถ่ายภาพเวรนี้")}</small></span></button>
     <details class="q-more"><summary>ดูเพิ่มเติม</summary><div class="q-links">
       <button type="button" data-g="prevent">ประเมินความเสี่ยง (Braden)</button><button type="button" data-g="plan">แผนการดูแล</button><button type="button" data-g="record">บันทึกทางการพยาบาล (แก้ไขเอง)</button></div></details>`;
   $("qCam").onclick=()=>go("skinshot");$("qWound").onclick=()=>go("wound");
