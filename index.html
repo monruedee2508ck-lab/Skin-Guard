@@ -7956,6 +7956,22 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   if(!box){box=document.createElement("section");box.id="pvHoNote";box.className="pv-ho"}const q=$("pvQuick");if(q)q.after(box);else g.prepend(box);
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
+/* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
+var APP_BUILD=146,APP_BUILD_DATE="15 ธ.ค. 2569";
+async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
+  try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
+  location.replace(location.pathname+"?u="+Date.now()+location.hash)}
+async function appCheckUpdate(manual){try{const r=await fetch("./index.html?ck="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const t=await r.text(),m=t.match(/var APP_BUILD=(\d+)/),n=m?+m[1]:0;
+    if(n>APP_BUILD){if(manual)return appForceUpdate();if(!document.querySelector(".upd-bar")){const b=document.createElement("button");b.type="button";b.className="upd-bar";b.textContent="มี Skin Guard เวอร์ชันใหม่ · แตะเพื่ออัปเดต";b.onclick=appForceUpdate;document.body.append(b)}}
+    else if(manual)advise("เป็นเวอร์ชันล่าสุดแล้ว",`Skin Guard รุ่น ${APP_BUILD} (${APP_BUILD_DATE})`,"--ok","✓")}
+  catch(e){if(manual)advise("ตรวจไม่ได้","ต้องต่ออินเทอร์เน็ตเพื่อตรวจหาเวอร์ชันใหม่","--s2","!")}}
+{const ft=[...document.querySelectorAll("b")].find(b=>b.textContent==="Skin Guard v1.0");if(ft)ft.parentNode.insertAdjacentHTML("beforeend",` · รุ่น ${APP_BUILD} (${APP_BUILD_DATE})`)}
+{const pc=$("pinChange");if(pc){const b=document.createElement("button");b.type="button";b.className="um-item";b.id="appUpd";b.setAttribute("role","menuitem");
+  b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>อัปเดตแอป · รุ่น '+APP_BUILD+'</span>';
+  b.onclick=()=>{try{$("userMenu").hidden=true}catch(e){}appCheckUpdate(true)};pc.after(b)}}
+setTimeout(()=>appCheckUpdate(false),4000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")appCheckUpdate(false)});setInterval(()=>appCheckUpdate(false),30*60000);
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
