@@ -2134,6 +2134,7 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .ho-lab{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.ho-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ho-head b{font-size:1rem;color:var(--navy,#12324A)}.ho-opt{font-size:.72rem;font-weight:700;color:#fff;background:#8FA3A0;border-radius:99px;padding:2px 9px}.ho-head small{flex-basis:100%;color:var(--muted,#5E6E7C);font-weight:400}
 .ho-auto{margin:6px 0 12px;border:1px solid var(--line,#D9E1DD);border-radius:14px;padding:0 12px;background:var(--surface,#fff)}.ho-auto summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--muted,#5E6E7C);font-size:.88rem}.ho-auto[open]{padding-bottom:12px}
 .pv-ho{grid-column:1/-1;border-radius:16px;padding:12px 14px;background:#FFF8E6;border:1.5px solid #F0D58C}.pv-ho .ho-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pv-ho b{color:#8A5A00;font-size:.92rem}.pv-ho small{color:#8A5A00;opacity:.8;font-size:.75rem}.pv-ho p{margin:6px 0 0;white-space:pre-wrap;line-height:1.5;color:var(--ink,#1C2B3A)}
+.hp-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px auto 4px;max-width:640px}.hp-acts small{flex-basis:100%;text-align:center;color:#C9DCDA;font-size:.76rem}.hp-acts .btn{background:#fff;color:#12324A;border:0}.hp-acts .hp-del{color:#B9465F}.skgrid .del.rep{color:var(--teal,#0B7F72);margin-right:6px}
 </style>
 </head>
 <body>
@@ -4187,9 +4188,8 @@ function skRender(){
       f.querySelector(".r span").textContent=skSite(r.site)[1];
       f.querySelectorAll(".r")[1].firstChild.textContent=r.note||"";
       f.querySelector(".th").onclick=()=>skView(r.id);
-      const del=f.querySelector(".del");del.onclick=async()=>{
-        if(del.dataset.armed){await skDel(r.id);try{syncEnq("delphoto",r.id,{store:"skin"})}catch(e){}skinCache=skinCache.filter(x=>x.id!==r.id);skRender();update()}
-        else{del.dataset.armed="1";del.textContent="ยืนยันลบ";del.style.color="var(--s1)";setTimeout(()=>{if(del.isConnected){delete del.dataset.armed;del.textContent="ลบ";del.style.color=""}},3000)}};
+      const del=f.querySelector(".del");if(!phEditable(r))del.hidden=true;del.onclick=()=>phDelFlow("skin",r);
+      {const rp=document.createElement("button");rp.type="button";rp.className="del rep";rp.textContent="เปลี่ยน";rp.hidden=del.hidden;rp.onclick=()=>phRepFlow("skin",r);del.before(rp)}
       grid.append(f)});
     sec.append(h,grid);g.append(sec)});
 }
@@ -7957,7 +7957,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=146,APP_BUILD_DATE="15 ธ.ค. 2569";
+var APP_BUILD=147,APP_BUILD_DATE="21 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
@@ -7972,6 +7972,35 @@ async function appCheckUpdate(manual){try{const r=await fetch("./index.html?ck="
   b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>อัปเดตแอป · รุ่น '+APP_BUILD+'</span>';
   b.onclick=()=>{try{$("userMenu").hidden=true}catch(e){}appCheckUpdate(true)};pc.after(b)}}
 setTimeout(()=>appCheckUpdate(false),4000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")appCheckUpdate(false)});setInterval(()=>appCheckUpdate(false),30*60000);
+/* ===== photos: delete or replace within 1 day of taking, confirmed with the user's PIN ===== */
+function phTs(r){if(r&&+r.t0)return +r.t0;const m=String(r&&r.id||"").match(/^(\d{13})/);if(m)return +m[1];try{return new Date((r.date||"")+"T"+(r.time||"00:00")+":00+07:00").getTime()||0}catch(e){return 0}}
+function phEditable(r){if(!r||r.cat==="dc")return false;if(isAdmin())return true;const t=phTs(r);return !!t&&Date.now()-t<=864e5}
+async function phPin(title){const u=otGet();if(!u){toast("เข้าสู่ระบบก่อน");return false}const ot=pinNorm(u.ot);let st;try{st=await pinStatus(ot)}catch(e){st={offline:true}}
+  if(st.have)return await pinVerify(ot,st.have,title,otName(ot));
+  if(st.offline){advise("ต้องต่ออินเทอร์เน็ต","ยืนยัน PIN ไม่ได้ขณะออฟไลน์ ลองใหม่เมื่อต่ออินเทอร์เน็ต","--s2","!");return false}
+  advise("ยังไม่ได้ตั้ง PIN","ตั้ง PIN ที่เมนูชื่อมุมขวาบน › เปลี่ยน PIN ก่อน แล้วลองใหม่","--s2","!");return false}
+async function phFind(hn,id){id=String(id);try{const a=(await skAll(hn)).find(x=>String(x.id)===id);if(a)return {store:"skin",rec:a}}catch(e){}try{const b=(await wpAll(hn)).find(x=>String(x.id)===id);if(b)return {store:"wound",rec:b}}catch(e){}return null}
+function phRefresh(){try{skinCache&&skRender()}catch(e){}try{abPaint()}catch(e){}try{albumSoon()}catch(e){}try{phShiftRefresh()}catch(e){}try{update()}catch(e){}}
+async function phDelete(store,rec){if(store==="skin"){await skDel(rec.id);try{skinCache=(skinCache||[]).filter(x=>x.id!==rec.id)}catch(e){}try{abCache=(abCache||[]).filter(x=>x.id!==rec.id)}catch(e){}}else await wpDel(rec.id);
+  try{syncEnq("delphoto",rec.id,{store})}catch(e){}}
+async function phReplace(store,rec,file){const r=await skShrink(file,1000);const nr=Object.assign({},rec,{id:String(Date.now())+"-e",img:r.url,t0:phTs(rec),edited:Date.now(),editedBy:(otGet()||{}).ot||""});
+  if(store==="skin"){await skPut(nr);try{skinCache.push(nr)}catch(e){}try{if(nr.cat==="abn")abCache.push(nr)}catch(e){}}else await wpPut(nr);
+  await phDelete(store,rec);try{syncEnq("photo",nr.id,{store})}catch(e){}return nr}
+function phNoEdit(){advise("แก้ไขไม่ได้แล้ว","ลบหรือเปลี่ยนภาพได้ภายใน 1 วันหลังถ่าย ถ้าจำเป็นให้แจ้งแอดมิน","--s2","!")}
+async function phDelFlow(store,rec,after){if(!phEditable(rec))return phNoEdit();if(!(await phPin("ใส่ PIN เพื่อยืนยันลบภาพ")))return;await phDelete(store,rec);phRefresh();toast("ลบภาพแล้ว");if(after)after()}
+function phRepFlow(store,rec,after){if(!phEditable(rec))return phNoEdit();const inp=document.createElement("input");inp.type="file";inp.accept="image/*";inp.setAttribute("capture","environment");
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;if(!(await phPin("ใส่ PIN เพื่อยืนยันเปลี่ยนภาพ")))return;
+    try{const nr=await phReplace(store,rec,f);phRefresh();toast("เปลี่ยนภาพแล้ว");if(after)after(nr)}catch(e){advise("เปลี่ยนภาพไม่ได้","เปิดภาพนี้ไม่ได้ ลองถ่ายใหม่","--s1","!")}};inp.click()}
+/* actions in the photo viewer (album / history) */
+{const _hp=hpPaint;hpPaint=function(){const r=_hp.apply(this,arguments);const st=hpState;if(!st)return r;const x=st.ser[st.i],v=$("viewer");
+  (async()=>{const hn=x.hn||realHN();const hit=hn&&await phFind(hn,x.id);if(hpState!==st||st.ser[st.i]!==x||!hit)return;const ok=phEditable(hit.rec);
+    const bar=document.createElement("div");bar.className="hp-acts";
+    bar.innerHTML=ok?'<button type="button" class="btn sm" data-a="rep">เปลี่ยนภาพ</button><button type="button" class="btn sm hp-del" data-a="del">ลบภาพ</button><small>แก้ไขได้ภายใน 1 วันหลังถ่าย · ยืนยันด้วย PIN</small>':'<small>ภาพนี้ถ่ายเกิน 1 วันแล้ว แก้ไขหรือลบไม่ได้</small>';
+    const main=v.querySelector(".hp-stage");if(main)main.after(bar);else v.append(bar);
+    if(!ok)return;
+    bar.querySelector('[data-a="del"]').onclick=()=>phDelFlow(hit.store,hit.rec,()=>{st.ser.splice(st.i,1);if(!st.ser.length){hpState=null;v.classList.remove("hp-on");try{skClose()}catch(e){}v.hidden=true;return}st.i=Math.min(st.i,st.ser.length-1);hpPaint()});
+    bar.querySelector('[data-a="rep"]').onclick=()=>phRepFlow(hit.store,hit.rec,nr=>{st.ser[st.i]=Object.assign({},x,{id:nr.id,img:nr.img});hpPaint()})})();
+  return r}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
