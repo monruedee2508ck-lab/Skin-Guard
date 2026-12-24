@@ -2135,6 +2135,9 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .ho-auto{margin:6px 0 12px;border:1px solid var(--line,#D9E1DD);border-radius:14px;padding:0 12px;background:var(--surface,#fff)}.ho-auto summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--muted,#5E6E7C);font-size:.88rem}.ho-auto[open]{padding-bottom:12px}
 .pv-ho{grid-column:1/-1;border-radius:16px;padding:12px 14px;background:#FFF8E6;border:1.5px solid #F0D58C}.pv-ho .ho-t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.pv-ho b{color:#8A5A00;font-size:.92rem}.pv-ho small{color:#8A5A00;opacity:.8;font-size:.75rem}.pv-ho p{margin:6px 0 0;white-space:pre-wrap;line-height:1.5;color:var(--ink,#1C2B3A)}
 .hp-acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px auto 4px;max-width:640px}.hp-acts small{flex-basis:100%;text-align:center;color:#C9DCDA;font-size:.76rem}.hp-acts .btn{background:#fff;color:#12324A;border:0}.hp-acts .hp-del{color:#B9465F}.skgrid .del.rep{color:var(--teal,#0B7F72);margin-right:6px}
+.pt-nmedit{display:inline-flex;align-self:flex-start;width:auto;align-items:center;gap:4px;margin-top:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-size:.78rem;font-weight:600;color:var(--teal,#0B7F72);cursor:pointer}.pt-nmedit.need{background:#FFF8E6;border-color:#F0D58C;color:#8A5A00}.pt-nmedit[hidden]{display:none}
+.nm-ov{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}@media(min-width:700px){.nm-ov{align-items:center}}
+.nm-box{width:100%;max-width:520px;background:var(--surface,#fff);border-radius:22px;padding:20px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}.nm-box h3{margin:0;font-size:1.1rem;color:var(--navy,#12324A)}.nm-box p{margin:0;color:var(--muted,#5E6E7C);font-size:.85rem}.nm-box label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted,#5E6E7C)}.nm-box input,.nm-box select{font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line,#D9E1DD);background:#fff;color:var(--ink,#1C2B3A)}.nm-msg{color:#B9465F;min-height:1em}.nm-act{display:flex;gap:10px;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -7957,7 +7960,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=147,APP_BUILD_DATE="21 ธ.ค. 2569";
+var APP_BUILD=148,APP_BUILD_DATE="24 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
@@ -8001,6 +8004,19 @@ function phRepFlow(store,rec,after){if(!phEditable(rec))return phNoEdit();const 
     bar.querySelector('[data-a="del"]').onclick=()=>phDelFlow(hit.store,hit.rec,()=>{st.ser.splice(st.i,1);if(!st.ser.length){hpState=null;v.classList.remove("hp-on");try{skClose()}catch(e){}v.hidden=true;return}st.i=Math.min(st.i,st.ser.length-1);hpPaint()});
     bar.querySelector('[data-a="rep"]').onclick=()=>phRepFlow(hit.store,hit.rec,nr=>{st.ser[st.i]=Object.assign({},x,{id:nr.id,img:nr.img});hpPaint()})})();
   return r}}
+/* ===== edit patient name from the patient bar ===== */
+function nmEditOpen(){const hn=$("hn").value.trim();if(!hn)return;if(hn==="ตัวอย่าง"){toast("ผู้ป่วยตัวอย่างแก้ชื่อไม่ได้");return}
+  const n=nmSplit($("ptName").value);let ov=$("nmOv");if(ov)ov.remove();ov=document.createElement("div");ov.id="nmOv";ov.className="nm-ov";
+  ov.innerHTML=`<form class="nm-box" novalidate><h3>ชื่อผู้ป่วย</h3><p>HN ${esc(hn)}</p><div class="nm3"><label>คำนำหน้า<select id="nmPre">${$("pgPre").innerHTML}</select></label><label><span>ชื่อ<b class="nm-req">*</b></span><input id="nmFirst" type="text" autocomplete="off" placeholder="เช่น สมชาย"></label><label><span>นามสกุล<b class="nm-req">*</b></span><input id="nmLast" type="text" autocomplete="off" placeholder="เช่น ใจดี"></label></div><small id="nmMsg" class="nm-msg"></small><div class="nm-act"><button type="button" class="btn ghost" id="nmCancel">ยกเลิก</button><button type="submit" class="btn primary">บันทึกชื่อ</button></div></form>`;
+  document.body.append(ov);const pre=$("nmPre");if(n.pre&&![...pre.options].some(o=>o.value===n.pre)){const o=document.createElement("option");o.textContent=n.pre;pre.append(o)}pre.value=n.pre||"";$("nmFirst").value=n.first||"";$("nmLast").value=n.last||"";
+  const close=()=>ov.remove();$("nmCancel").onclick=close;ov.addEventListener("click",e=>{if(e.target===ov)close()});setTimeout(()=>$("nmFirst").focus(),50);
+  ov.querySelector("form").onsubmit=e=>{e.preventDefault();const f=$("nmFirst").value.trim(),l=$("nmLast").value.trim();if(!f||!l){$("nmMsg").textContent="กรอกชื่อและนามสกุล";return}
+    $("ptName").value=nmJoin(pre.value,f,l);try{savePatient()}catch(x){}try{ptBarPaint()}catch(x){}try{pvPaint()}catch(x){}try{renderPL()}catch(x){}close();toast("บันทึกชื่อผู้ป่วยแล้ว")}}
+{const bar=$("ptBar");if(bar){const b=document.createElement("button");b.type="button";b.className="pt-nmedit";b.id="ptNmEdit";b.setAttribute("aria-label","แก้ไขชื่อผู้ป่วย");
+  b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>แก้ชื่อ</span>';
+  b.onclick=nmEditOpen;const tx=bar.querySelector(".pt-tx");if(tx)tx.append(b);const nm=$("ptBarName");if(nm){nm.style.cursor="pointer";nm.onclick=nmEditOpen}}}
+{const _pb=ptBarPaint;ptBarPaint=function(){const r=_pb.apply(this,arguments);try{const hn=$("hn").value.trim(),b=$("ptNmEdit");if(b){b.hidden=!hn||hn==="ตัวอย่าง";b.querySelector("span").textContent=$("ptName").value.trim()?"แก้ชื่อ":"เพิ่มชื่อ";b.classList.toggle("need",!$("ptName").value.trim())}}catch(e){}return r}}
+try{ptBarPaint()}catch(e){}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
