@@ -106,8 +106,12 @@ function rowIndex(sh) {
   return map;
 }
 
+// HN such as 0813525: Sheets turns it into the number 813525 unless the cell is written as text ('0813525).
+// Old rows written as numbers are still found through the number form of the key.
+function keyRow(idx, key) { key = String(key); return idx[key] || (/^0\d+$/.test(key) ? idx[String(+key)] : undefined); }
+function tx(v) { return "'" + String(v == null ? '' : v); }
 function upsert(sh, idx, key, row) {
-  const r = idx[String(key)];
+  const r = keyRow(idx, key);
   if (r) sh.getRange(r, 1, 1, row.length).setValues([row]);
   else { sh.appendRow(row); idx[String(key)] = sh.getLastRow(); }
 }
@@ -126,17 +130,17 @@ function push(req) {
     if (it.type === 'patient') {
       // a discharged/deleted patient is not brought back by a device that still had it open;
       // only a new admission (data.adm newer than the deletion) re-opens the row
-      const r = pi[String(it.key)];
+      const r = keyRow(pi, it.key);
       if (r) {
         const cur = P.getRange(r, 2, 1, 3).getValues()[0];
         if (cur[2] === 'y' && !(it.data && +it.data.adm > +cur[0])) { done.push(it.type + '|' + it.key); return; }
       }
-      upsert(P, pi, it.key, [it.key, now, ot, '', JSON.stringify(it.data)]);
+      upsert(P, pi, it.key, [tx(it.key), now, ot, '', JSON.stringify(it.data)]);
     }
-    else if (it.type === 'delpatient') upsert(P, pi, it.key, [it.key, now, ot, 'y', '']);
-    else if (it.type === 'hist') upsert(H, hi, it.key, [it.key, it.data.hn || '', it.data.date || '', now, ot, '', JSON.stringify(it.data)]);
+    else if (it.type === 'delpatient') upsert(P, pi, it.key, [tx(it.key), now, ot, 'y', '']);
+    else if (it.type === 'hist') upsert(H, hi, it.key, [tx(it.key), tx(it.data.hn || ''), it.data.date || '', now, ot, '', JSON.stringify(it.data)]);
     else if (it.type === 'delhist') upsert(H, hi, it.key, [it.key, '', '', now, ot, 'y', '']);
-    else if (it.type === 'turn') upsert(T, ti, it.key, [it.key, now, ot, Number(it.data.t) || 0]);
+    else if (it.type === 'turn') upsert(T, ti, it.key, [tx(it.key), now, ot, Number(it.data.t) || 0]);
     else if (it.type === 'photo') {
       const rec = it.data || {}, img = String(rec.img || '');
       const m = img.match(/^data:([^;]+);base64,(.*)$/);

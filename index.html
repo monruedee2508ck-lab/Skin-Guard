@@ -4486,7 +4486,7 @@ async function syncPush(){let q=syncQ();if(!q.length)return 0;let sent=0;
   return sent}
 async function syncPull(){const since=+localStorage.getItem("pi-sync-last")||0,j=await syncCall({action:"pull",since});
   const pend=new Set(syncQ().map(x=>x.type.replace(/^del/,"")+"|"+x.key));let curChanged=false,histChanged=false;
-  (j.patients||[]).forEach(r=>{const hn=String(r.hn);if(r.deleted!=="y"&&pend.has("patient|"+hn))return;
+  (j.patients||[]).forEach(r=>{let hn=hnFix(r.hn);try{const _j=r.json&&JSON.parse(r.json);if(_j&&_j.hn)hn=String(_j.hn).trim()}catch(e){}if(r.deleted!=="y"&&pend.has("patient|"+hn))return;
     if(r.deleted==="y"){try{if(pend.has("patient|"+hn))syncQSet(syncQ().filter(x=>!(x.type==="patient"&&x.key===hn)));goneAdd(hn)}catch(e){}try{if(localStorage.getItem(PT+hn)!=null)photosPurge(hn,false)}catch(e){}try{localStorage.removeItem(PT+hn)}catch(e){}return}
     let rec;try{rec=JSON.parse(r.json)}catch(e){return}try{if(goneHas(hn)){if(+rec.adm>goneMap()[hn])goneClear(hn);else{_syncEnqRaw("delpatient",hn,null);return}}}catch(e){}const old=loadPatientRec(hn),sig=o=>{if(!o)return"";const {updated,...x}=o;return JSON.stringify(x)};
     if(sig(old)===sig(rec))return;try{localStorage.setItem(PT+hn,JSON.stringify(rec))}catch(e){}if(hn===curHN)curChanged=true});
@@ -4496,7 +4496,7 @@ async function syncPull(){const since=+localStorage.getItem("pi-sync-last")||0,j
       let e;try{e=JSON.parse(r.json)}catch(x){return}ids.add(id);const i=hist.findIndex(h=>String(h.id)===id);if(i>=0){if(JSON.stringify(hist[i])!==JSON.stringify(e)){hist[i]=e;histChanged=true}}else{hist.push(e);histChanged=true}});
     try{localStorage.setItem("pi-sync-hids",JSON.stringify([...ids]))}catch(e){}
     if(histChanged){hist=hist.filter(h=>!h.ex);try{localStorage.setItem("pi-hist",JSON.stringify(hist))}catch(e){}}}
-  (j.turns||[]).forEach(r=>{const hn=String(r.hn),t=+r.t||0,k="pi-turn-"+hn;if(pend.has("turn|"+hn))return;if(t>(+localStorage.getItem(k)||0))try{localStorage.setItem(k,String(t))}catch(e){}});
+  (j.turns||[]).forEach(r=>{const hn=hnFix(r.hn),t=+r.t||0,k="pi-turn-"+hn;if(pend.has("turn|"+hn))return;if(t>(+localStorage.getItem(k)||0))try{localStorage.setItem(k,String(t))}catch(e){}});
   let gotPhoto=false,gotWound=false;
   for(const r of (j.photos||[])){const id=String(r.id),store=String(r.store||"");if(pend.has("photo|"+id))continue;if(/^ภาพก่อนจำหน่าย/.test(String(r.kind||"")))continue;
     if(r.deleted==="y"){if(store==="skin"){await skDel(id);gotPhoto=true}else if(store==="wound"){await wpDel(id);gotWound=true}continue}
@@ -7960,7 +7960,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=148,APP_BUILD_DATE="24 ธ.ค. 2569";
+var APP_BUILD=149,APP_BUILD_DATE="24 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
@@ -8007,16 +8007,37 @@ function phRepFlow(store,rec,after){if(!phEditable(rec))return phNoEdit();const 
 /* ===== edit patient name from the patient bar ===== */
 function nmEditOpen(){const hn=$("hn").value.trim();if(!hn)return;if(hn==="ตัวอย่าง"){toast("ผู้ป่วยตัวอย่างแก้ชื่อไม่ได้");return}
   const n=nmSplit($("ptName").value);let ov=$("nmOv");if(ov)ov.remove();ov=document.createElement("div");ov.id="nmOv";ov.className="nm-ov";
-  ov.innerHTML=`<form class="nm-box" novalidate><h3>ชื่อผู้ป่วย</h3><p>HN ${esc(hn)}</p><div class="nm3"><label>คำนำหน้า<select id="nmPre">${$("pgPre").innerHTML}</select></label><label><span>ชื่อ<b class="nm-req">*</b></span><input id="nmFirst" type="text" autocomplete="off" placeholder="เช่น สมชาย"></label><label><span>นามสกุล<b class="nm-req">*</b></span><input id="nmLast" type="text" autocomplete="off" placeholder="เช่น ใจดี"></label></div><small id="nmMsg" class="nm-msg"></small><div class="nm-act"><button type="button" class="btn ghost" id="nmCancel">ยกเลิก</button><button type="submit" class="btn primary">บันทึกชื่อ</button></div></form>`;
-  document.body.append(ov);const pre=$("nmPre");if(n.pre&&![...pre.options].some(o=>o.value===n.pre)){const o=document.createElement("option");o.textContent=n.pre;pre.append(o)}pre.value=n.pre||"";$("nmFirst").value=n.first||"";$("nmLast").value=n.last||"";
+  ov.innerHTML=`<form class="nm-box" novalidate><h3>ข้อมูลผู้ป่วย</h3><label>HN<input id="nmHN" type="text" inputmode="numeric" autocomplete="off"></label><div class="nm3"><label>คำนำหน้า<select id="nmPre">${$("pgPre").innerHTML}</select></label><label><span>ชื่อ<b class="nm-req">*</b></span><input id="nmFirst" type="text" autocomplete="off" placeholder="เช่น สมชาย"></label><label><span>นามสกุล<b class="nm-req">*</b></span><input id="nmLast" type="text" autocomplete="off" placeholder="เช่น ใจดี"></label></div><small id="nmMsg" class="nm-msg"></small><div class="nm-act"><button type="button" class="btn ghost" id="nmCancel">ยกเลิก</button><button type="submit" class="btn primary">บันทึกชื่อ</button></div></form>`;
+  document.body.append(ov);const pre=$("nmPre");if(n.pre&&![...pre.options].some(o=>o.value===n.pre)){const o=document.createElement("option");o.textContent=n.pre;pre.append(o)}pre.value=n.pre||"";$("nmHN").value=hn;$("nmFirst").value=n.first||"";$("nmLast").value=n.last||"";
   const close=()=>ov.remove();$("nmCancel").onclick=close;ov.addEventListener("click",e=>{if(e.target===ov)close()});setTimeout(()=>$("nmFirst").focus(),50);
-  ov.querySelector("form").onsubmit=e=>{e.preventDefault();const f=$("nmFirst").value.trim(),l=$("nmLast").value.trim();if(!f||!l){$("nmMsg").textContent="กรอกชื่อและนามสกุล";return}
-    $("ptName").value=nmJoin(pre.value,f,l);try{savePatient()}catch(x){}try{ptBarPaint()}catch(x){}try{pvPaint()}catch(x){}try{renderPL()}catch(x){}close();toast("บันทึกชื่อผู้ป่วยแล้ว")}}
+  ov.querySelector("form").onsubmit=async e=>{e.preventDefault();const f=$("nmFirst").value.trim(),l=$("nmLast").value.trim(),nh=$("nmHN").value.trim().replace(/\s+/g,"");if(!nh){$("nmMsg").textContent="กรอก HN";return}if(!f||!l){$("nmMsg").textContent="กรอกชื่อและนามสกุล";return}
+    if(nh!==hn&&loadPatientRec(nh)){$("nmMsg").textContent=`มีผู้ป่วย HN ${nh} อยู่แล้ว`;return}
+    if(nh!==hn){const b=ov.querySelector("button[type=submit]");if(!b.dataset.arm){b.dataset.arm=1;b.textContent=`ยืนยันเปลี่ยน HN เป็น ${nh}`;$("nmMsg").textContent="ประวัติและภาพทั้งหมดจะย้ายไป HN ใหม่";return}}
+    $("ptName").value=nmJoin(pre.value,f,l);try{savePatient()}catch(x){}if(nh!==hn){if(!(await hnChange(hn,nh)))return}
+    try{ptBarPaint()}catch(x){}try{pvPaint()}catch(x){}try{renderPL()}catch(x){}close();toast(nh!==hn?"เปลี่ยน HN และชื่อแล้ว":"บันทึกชื่อผู้ป่วยแล้ว")}}
 {const bar=$("ptBar");if(bar){const b=document.createElement("button");b.type="button";b.className="pt-nmedit";b.id="ptNmEdit";b.setAttribute("aria-label","แก้ไขชื่อผู้ป่วย");
-  b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>แก้ชื่อ</span>';
+  b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><span>แก้ไข</span>';
   b.onclick=nmEditOpen;const tx=bar.querySelector(".pt-tx");if(tx)tx.append(b);const nm=$("ptBarName");if(nm){nm.style.cursor="pointer";nm.onclick=nmEditOpen}}}
-{const _pb=ptBarPaint;ptBarPaint=function(){const r=_pb.apply(this,arguments);try{const hn=$("hn").value.trim(),b=$("ptNmEdit");if(b){b.hidden=!hn||hn==="ตัวอย่าง";b.querySelector("span").textContent=$("ptName").value.trim()?"แก้ชื่อ":"เพิ่มชื่อ";b.classList.toggle("need",!$("ptName").value.trim())}}catch(e){}return r}}
+{const _pb=ptBarPaint;ptBarPaint=function(){const r=_pb.apply(this,arguments);try{const hn=$("hn").value.trim(),b=$("ptNmEdit");if(b){b.hidden=!hn||hn==="ตัวอย่าง";b.querySelector("span").textContent=$("ptName").value.trim()?"แก้ชื่อ / HN":"เพิ่มชื่อ";b.classList.toggle("need",!$("ptName").value.trim())}}catch(e){}return r}}
 try{ptBarPaint()}catch(e){}
+/* ===== HN with a leading zero (0813525) came back from the sheet as 813525 → duplicate patient; repair + edit HN ===== */
+function hnFix(h){h=String(h==null?"":h).trim();if(/^\d+$/.test(h)&&localStorage.getItem(PT+h)==null){for(const p of allPatients()){const x=String(p.hn);if(/^\d+$/.test(x)&&x!==h&&+x===+h)return x}}return h}
+function hnDedupe(){let n=0;try{const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT))keys.push(k)}
+  keys.forEach(k=>{const key=k.slice(PT.length);let r;try{r=JSON.parse(localStorage.getItem(k)||"null")}catch(e){return}if(!r||!r.hn)return;const real=String(r.hn).trim();if(real===key)return;
+    const other=loadPatientRec(real);if(!other||(+r.updated||0)>(+other.updated||0))localStorage.setItem(PT+real,JSON.stringify(r));localStorage.removeItem(k);
+    try{const t=+localStorage.getItem("pi-turn-"+key)||0;if(t>(+localStorage.getItem("pi-turn-"+real)||0))localStorage.setItem("pi-turn-"+real,String(t));localStorage.removeItem("pi-turn-"+key)}catch(e){}n++})}catch(e){}
+  if(n){try{renderPL()}catch(e){}try{homePaint()}catch(e){}}return n}
+hnDedupe();{const _p=syncPull;syncPull=async function(){const r=await _p.apply(this,arguments);try{hnDedupe()}catch(e){}return r}}
+/* change HN of the current patient: record, history and photos move to the new HN */
+async function hnChange(oldH,newH){oldH=String(oldH).trim();newH=String(newH).trim();if(!newH||newH===oldH)return true;
+  if(loadPatientRec(newH)){advise("HN ซ้ำ",`มีผู้ป่วย HN ${newH} อยู่แล้ว`,"--s1","!");return false}
+  try{savePatient()}catch(e){}const rec=loadPatientRec(oldH);if(!rec)return false;rec.hn=newH;rec.updated=Date.now();
+  localStorage.setItem(PT+newH,JSON.stringify(rec));localStorage.removeItem(PT+oldH);try{const t=localStorage.getItem("pi-turn-"+oldH);if(t){localStorage.setItem("pi-turn-"+newH,t);localStorage.removeItem("pi-turn-"+oldH)}}catch(e){}
+  try{syncEnq("patient",newH,rec)}catch(e){}try{_syncEnqRaw("delpatient",oldH,null)}catch(e){}
+  hist.forEach(h=>{if(!h.ex&&String(h.hn)===oldH){h.hn=newH;if(h.noteText)h.noteText=h.noteText.split("HN "+oldH).join("HN "+newH);try{syncEnq("hist",String(h.id),h)}catch(e){}}});try{saveHist(hist)}catch(e){}
+  try{for(const r of await skAll(oldH)){r.hn=newH;await skPut(r);try{syncEnq("delphoto",r.id,{store:"skin"});syncEnq("photo",r.id,{store:"skin"})}catch(e){}}}catch(e){}
+  try{for(const r of await wpAll(oldH)){r.hn=newH;await wpPut(r);try{syncEnq("delphoto",r.id,{store:"wound"});syncEnq("photo",r.id,{store:"wound"})}catch(e){}}}catch(e){}
+  curHN=null;changePatient(newH);try{renderPL()}catch(e){}return true}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
