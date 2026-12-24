@@ -2138,6 +2138,7 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .pt-nmedit{display:inline-flex;align-self:flex-start;width:auto;align-items:center;gap:4px;margin-top:6px;padding:4px 10px;border-radius:99px;border:1px solid var(--line,#D9E1DD);background:#fff;font:inherit;font-size:.78rem;font-weight:600;color:var(--teal,#0B7F72);cursor:pointer}.pt-nmedit.need{background:#FFF8E6;border-color:#F0D58C;color:#8A5A00}.pt-nmedit[hidden]{display:none}
 .nm-ov{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}@media(min-width:700px){.nm-ov{align-items:center}}
 .nm-box{width:100%;max-width:520px;background:var(--surface,#fff);border-radius:22px;padding:20px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}.nm-box h3{margin:0;font-size:1.1rem;color:var(--navy,#12324A)}.nm-box p{margin:0;color:var(--muted,#5E6E7C);font-size:.85rem}.nm-box label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted,#5E6E7C)}.nm-box input,.nm-box select{font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line,#D9E1DD);background:#fff;color:var(--ink,#1C2B3A)}.nm-msg{color:#B9465F;min-height:1em}.nm-act{display:flex;gap:10px;justify-content:flex-end}
+.bd-when{margin:10px 0 6px}
 </style>
 </head>
 <body>
@@ -7960,7 +7961,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=149,APP_BUILD_DATE="24 ธ.ค. 2569";
+var APP_BUILD=150,APP_BUILD_DATE="25 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
@@ -8038,6 +8039,16 @@ async function hnChange(oldH,newH){oldH=String(oldH).trim();newH=String(newH).tr
   try{for(const r of await skAll(oldH)){r.hn=newH;await skPut(r);try{syncEnq("delphoto",r.id,{store:"skin"});syncEnq("photo",r.id,{store:"skin"})}catch(e){}}}catch(e){}
   try{for(const r of await wpAll(oldH)){r.hn=newH;await wpPut(r);try{syncEnq("delphoto",r.id,{store:"wound"});syncEnq("photo",r.id,{store:"wound"})}catch(e){}}}catch(e){}
   curHN=null;changePatient(newH);try{renderPL()}catch(e){}return true}
+/* ===== Braden late entry: choose when it was assessed (now or a shift in the last 1 day) ===== */
+var bdWhen=null;
+function bdWhenPaint(){const anchor=$("bwEdit");if(!anchor)return;let box=$("bdWhen");if(!box){box=document.createElement("div");box.id="bdWhen";box.className="sk-retro bd-when";anchor.after(box)}
+  const L=shList();box.innerHTML=`<span class="lbl">เวลาที่ประเมิน Braden</span><div class="sk-shifts"><button type="button" data-i="-1" aria-pressed="${!bdWhen}">ตอนนี้ (${SHIFT_TH[shiftNow()]})</button>`+
+    L.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="${!!bdWhen&&bdWhen.d===p.d&&bdWhen.k===p.k}">${shLabel(p)}</button>`).join("")+`</div><small>ลง Braden ย้อนหลังได้ไม่เกิน 1 วัน · ผลจะบันทึกตามเวรที่เลือก</small>`;
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;bdWhen=i<0?null:{d:L[i].d,k:L[i].k,t:SH_LAST[L[i].k]};bdWhenPaint()})}
+{const _rn=recNow;recNow=function(){_rn.apply(this,arguments);try{if(bdWhen&&shList().some(p=>p.d===bdWhen.d&&p.k===bdWhen.k)){$("recDate").value=bdWhen.d;$("recTime").value=bdWhen.t}}catch(e){}}}
+{const _sv=$("save").onclick;$("save").onclick=function(){const n=hist.length;const r=_sv.apply(this,arguments);const w=bdWhen;setTimeout(()=>{if(w&&bdWhen===w&&hist.some(h=>String(h.hn)===String(realHN())&&h.recDate===w.d&&h.recTime===w.t)){bdWhen=null;try{bdWhenPaint()}catch(e){}}},900);return r}}
+{const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="prevent")try{bdWhenPaint()}catch(e){}return r}}
+{const _cp=changePatient;changePatient=function(){bdWhen=null;return _cp.apply(this,arguments)}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
