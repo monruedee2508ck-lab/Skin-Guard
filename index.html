@@ -2139,6 +2139,12 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .nm-ov{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px}@media(min-width:700px){.nm-ov{align-items:center}}
 .nm-box{width:100%;max-width:520px;background:var(--surface,#fff);border-radius:22px;padding:20px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}.nm-box h3{margin:0;font-size:1.1rem;color:var(--navy,#12324A)}.nm-box p{margin:0;color:var(--muted,#5E6E7C);font-size:.85rem}.nm-box label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;font-weight:600;color:var(--muted,#5E6E7C)}.nm-box input,.nm-box select{font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line,#D9E1DD);background:#fff;color:var(--ink,#1C2B3A)}.nm-msg{color:#B9465F;min-height:1em}.nm-act{display:flex;gap:10px;justify-content:flex-end}
 .bd-when{margin:10px 0 6px}
+.zm-able{cursor:zoom-in}.zm-hint{text-align:center;color:#9DB8B5;font-size:.74rem;margin:6px 0 0}
+.zm-ov{position:fixed;inset:0;z-index:2147483100;background:#05121C;display:flex;flex-direction:column;touch-action:none}
+.zm-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;color:#E7F0EF}.zm-cap{font-size:.86rem;line-height:1.35;opacity:.9}
+.zm-x{border:0;border-radius:99px;padding:8px 16px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:600}
+.zm-stage{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}.zm-stage img{width:100%;height:100%;object-fit:contain;transform-origin:center center;user-select:none;-webkit-user-select:none;will-change:transform}
+.zm-bar{display:flex;justify-content:center;gap:10px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}.zm-bar button{min-width:52px;height:44px;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:1.05rem;font-weight:700;padding:0 14px}
 </style>
 </head>
 <body>
@@ -7739,11 +7745,12 @@ async function albumPaint(){const card=$("pvAlbum");if(!card)return;const hn=$("
   if(hn!==$("hn").value.trim())return;
   const byD=(a,b)=>((a.date||"")+(a.time||"")).localeCompare((b.date||"")+(b.time||""));
   const groups={};wp.forEach(r=>{const k=r.site+"|"+(r.side||"");(groups[k]=groups[k]||[]).push(r)});Object.values(groups).forEach(g=>g.sort(byD));
+  const _gl=g=>{const l=g.at(-1);return (l.date||"")+(l.time||"")};
   const ab=sk.filter(r=>r.cat==="abn").sort(byD),daily=sk.filter(r=>r.cat!=="abn"&&r.cat!=="dc").sort(byD);
   const total=wp.length+ab.length+daily.length;card.hidden=false;$("alSum").textContent=total?`${total} ภาพ`:"";
   const dd=d=>d?`${+d.slice(8,10)}/${+d.slice(5,7)}`:"";
   let h="";
-  const gk=Object.keys(groups);
+  const gk=Object.keys(groups).sort((a,b)=>_gl(groups[b]).localeCompare(_gl(groups[a])));
   if(gk.length){h+=`<div class="al-sec"><div class="al-st">แผลกดทับ · แตะเพื่อดูความก้าวหน้า</div><div class="al-row">`+gk.map((k,gi)=>{const g=groups[k],l=g.at(-1),st=g.length>1?healStats(g.map(p=>({date:p.date,push:+p.push||0,a:+p.a||0}))):null,S=st?st.status:null;
       return `<button type="button" class="al-t" data-g="${gi}"><img alt="" src="${l.img}">${S?`<span class="tp" style="--c:var(${S[1]})">${esc(S[0])}</span>`:""}<span class="n">${g.length} ภาพ</span><span class="cap"><b>${esc(siteShort(l.site))}${l.side?" "+esc(l.side):""}</b>${dd(g[0].date)} – ${dd(l.date)}</span></button>`}).join("")+`</div></div>`}
   if(ab.length){h+=`<div class="al-sec"><div class="al-st">ผิวหนังผิดปกติ / แผลอื่น</div><div class="al-row">`+ab.slice(-8).reverse().map(r=>`<button type="button" class="al-t" data-ab="${esc(r.id)}"><img alt="" src="${r.img}"><span class="cap"><b>${esc(abT(r.atype)[1])}</b>${esc(abLocTxt(r))} · ${dd(r.date)}</span></button>`).join("")+`</div></div>`}
@@ -7961,7 +7968,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=150,APP_BUILD_DATE="25 ธ.ค. 2569";
+var APP_BUILD=151,APP_BUILD_DATE="28 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
@@ -8049,6 +8056,31 @@ function bdWhenPaint(){const anchor=$("bwEdit");if(!anchor)return;let box=$("bdW
 {const _sv=$("save").onclick;$("save").onclick=function(){const n=hist.length;const r=_sv.apply(this,arguments);const w=bdWhen;setTimeout(()=>{if(w&&bdWhen===w&&hist.some(h=>String(h.hn)===String(realHN())&&h.recDate===w.d&&h.recTime===w.t)){bdWhen=null;try{bdWhenPaint()}catch(e){}}},900);return r}}
 {const _g=go;go=function(pg){const r=_g.apply(this,arguments);if(pg==="prevent")try{bdWhenPaint()}catch(e){}return r}}
 {const _cp=changePatient;changePatient=function(){bdWhen=null;return _cp.apply(this,arguments)}}
+/* ===== photos: newest first in the viewer strip, tap a photo to zoom (pinch / double-tap / buttons) ===== */
+{const _hp=hpPaint;hpPaint=function(){const r=_hp.apply(this,arguments);try{const v=$("viewer"),strip=v.querySelector(".hp-strip");if(strip){[...strip.children].reverse().forEach(c=>strip.append(c));
+    const st=hpState;strip.querySelectorAll("button").forEach(b=>{const s=st&&st.ser[+b.dataset.k];const sm=b.querySelector("small");if(s&&sm&&s.time&&!sm.dataset.t){sm.dataset.t=1;sm.textContent=sm.textContent.replace(/^(\d+\/\d+)/,`$1 ${s.time}`)}});
+    const cur=strip.querySelector('button[aria-pressed="true"]');if(cur)try{cur.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}
+    const pv=v.querySelector(".hp-nav.prev"),nx=v.querySelector(".hp-nav.next");if(pv)pv.setAttribute("aria-label","ภาพเก่ากว่า");if(nx)nx.setAttribute("aria-label","ภาพใหม่กว่า")}
+    v.querySelectorAll(".hp-main img").forEach(im=>{im.classList.add("zm-able");im.title="แตะเพื่อซูม"});
+    if(!v.querySelector(".zm-hint")){const m=v.querySelector(".hp-main");if(m)m.insertAdjacentHTML("afterend",'<p class="zm-hint">แตะภาพเพื่อซูม · ภาพล่าสุดอยู่ซ้ายสุดของแถบด้านล่าง</p>')}}catch(e){}return r}}
+function zmOpen(src,cap){let ov=$("zmOv");if(ov)ov.remove();ov=document.createElement("div");ov.id="zmOv";ov.className="zm-ov";
+  ov.innerHTML='<div class="zm-top"><span class="zm-cap"></span><button type="button" class="zm-x">ปิด</button></div><div class="zm-stage"><img alt="" draggable="false"></div><div class="zm-bar"><button type="button" data-z="-">−</button><button type="button" data-z="0">พอดีจอ</button><button type="button" data-z="+">+</button></div>';
+  document.body.append(ov);ov.querySelector(".zm-cap").textContent=cap||"";const img=ov.querySelector("img"),stage=ov.querySelector(".zm-stage");img.src=src;
+  let s=1,x=0,y=0;const P=new Map();let base=null,last=0;
+  const clamp=()=>{s=Math.min(6,Math.max(1,s));if(s===1){x=0;y=0}const w=stage.clientWidth,h=stage.clientHeight,mx=(w*(s-1))/2,my=(h*(s-1))/2;x=Math.min(mx,Math.max(-mx,x));y=Math.min(my,Math.max(-my,y))};
+  const paint=()=>{clamp();img.style.transform=`translate(${x}px,${y}px) scale(${s})`;ov.querySelector('[data-z="0"]').textContent=s>1.01?`${s.toFixed(1)}×  พอดีจอ`:"พอดีจอ"};
+  const zoomAt=(ns,cx,cy)=>{const r=stage.getBoundingClientRect(),px=cx-r.left-r.width/2,py=cy-r.top-r.height/2,k=ns/s;x=px-(px-x)*k;y=py-(py-y)*k;s=ns;paint()};
+  stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(P.size===2){const [a,b]=[...P.values()];base={d:Math.hypot(a.x-b.x,a.y-b.y),s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2}}
+    else{const t=Date.now();if(t-last<300){zoomAt(s>1.5?1:2.5,e.clientX,e.clientY);last=0}else last=t}});
+  stage.addEventListener("pointermove",e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(P.size===2&&base){const [a,b]=[...P.values()];zoomAt(base.s*Math.hypot(a.x-b.x,a.y-b.y)/base.d,(a.x+b.x)/2,(a.y+b.y)/2)}else if(P.size===1&&s>1){x+=dx;y+=dy;paint()}});
+  const up=e=>{P.delete(e.pointerId);if(P.size<2)base=null};stage.addEventListener("pointerup",up);stage.addEventListener("pointercancel",up);
+  stage.addEventListener("wheel",e=>{e.preventDefault();zoomAt(s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+  ov.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const r=stage.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;if(b.dataset.z==="0"){s=1;paint()}else zoomAt(s*(b.dataset.z==="+"?1.5:1/1.5),cx,cy)});
+  const close=()=>{ov.remove();document.removeEventListener("keydown",kd)};const kd=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",kd);ov.querySelector(".zm-x").onclick=close;paint()}
+document.addEventListener("click",e=>{const im=e.target.closest&&e.target.closest("#viewer .hp-main img, .skgrid figure img, .ab-card img");if(!im||!im.src)return;
+  if(im.closest(".skgrid")&&!im.closest("#viewer")){}e.preventDefault();e.stopPropagation();const fig=im.closest("figure");const cap=fig&&fig.querySelector("figcaption")?fig.querySelector("figcaption").textContent.trim():"";zmOpen(im.src,cap)},true);
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
