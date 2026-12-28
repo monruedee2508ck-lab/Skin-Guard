@@ -2151,6 +2151,10 @@ nav.pagetabs{display:none!important}.pt-back{display:none;align-items:center;gap
 .al-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}@media(min-width:700px){.al-grid{grid-template-columns:repeat(5,1fr)}}.al-st small{font-weight:400;color:var(--muted,#5E6E7C);margin-left:6px}
 .pl-wrap{position:relative}.pl-wrap .pl-push{align-self:flex-start;margin-top:2px}.pl-wrap>.pl-item{width:100%}.pl-dc{position:absolute;right:14px;bottom:14px;border:1.5px solid #F1CBD3;background:#FBEDEF;color:#8E2E45;font:inherit;font-size:.76rem;font-weight:700;border-radius:99px;padding:5px 12px;cursor:pointer}
 .q-dc{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;border-radius:14px;border:1.5px dashed #E3A7B4;background:transparent;color:#8E2E45;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}
+.pl-hint{margin:-4px 4px 8px;font-size:.76rem;color:var(--muted,#5E6E7C)}.pl-item{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pl-sh{gap:8px}.sh-b{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line,#D9E1DD);background:#fff;font:inherit;color:var(--ink,#1C2B3A);cursor:pointer}.sh-b b{font-size:.95rem}.sh-b small{font-size:.76rem;color:var(--muted,#5E6E7C)}
+.sh-b.done{border-color:#9FD9C0;background:#EFFAF5}.sh-b.arm{border-color:var(--teal,#0B7F72);background:#E3F3EF}.sh-b.dc{border-color:#F1CBD3;background:#FBEDEF;color:#8E2E45}
+.todo-pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:8000;border:0;border-radius:99px;padding:10px 18px;background:var(--navy,#12324A);color:#fff;font:inherit;font-weight:700;font-size:.88rem;box-shadow:0 8px 22px rgba(0,0,0,.25);cursor:pointer}
 </style>
 </head>
 <body>
@@ -7974,7 +7978,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=153,APP_BUILD_DATE="28 ธ.ค. 2569";
+var APP_BUILD=154,APP_BUILD_DATE="28 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
@@ -8139,6 +8143,41 @@ function dcGo(hn){if(isNA()){toast("การจำหน่ายผู้ป�
 /* discharge page: back bar like the other patient pages */
 {const pg=$("page-discharge");if(pg&&!$("dcBack")){const bk=document.createElement("div");bk.id="dcBack";bk.className="pt-back";bk.style.display="flex";bk.innerHTML='<button type="button" class="btn ghost sm">‹ กลับหน้าสถานะผู้ป่วย</button><span>จำหน่ายผู้ป่วย</span>';pg.prepend(bk);bk.querySelector("button").onclick=()=>go("overview")}}
 try{plPaint()}catch(e){}
+/* ===== long-press a patient card → quick actions ===== */
+function plSheet(hn){const p=loadPatientRec(hn);if(!p)return;let ov=$("plSh");if(ov)ov.remove();ov=document.createElement("div");ov.id="plSh";ov.className="nm-ov";
+  const S=SHIFT_TH[shiftNow()],shot=phHas(hn,phShiftKey()),sv=qsSavedNow(hn);
+  ov.innerHTML=`<div class="nm-box pl-sh"><h3></h3><p>HN ${esc(hn)}</p>
+    <button type="button" data-a="cam" class="sh-b"><b>ถ่ายภาพ${S}</b><small>${shot?"ถ่ายแล้ว · เพิ่มได้":"ยังไม่ได้ถ่าย"}</small></button>
+    <button type="button" data-a="wound" class="sh-b"><b>บันทึกแผล</b><small>ประเมิน / ติดตามแผล</small></button>
+    <button type="button" data-a="one" class="sh-b${sv?" done":""}"><b>${sv?`บันทึก${S}แล้ว · บันทึกซ้ำ`:"ผิวหนังปกติ ไม่มีการเปลี่ยนแปลง"}</b><small>${sv?`${esc(sv.nurse||"")} ${esc(sv.recTime||"")} น.`:"ลงชื่อและบันทึกเวรนี้ในแตะเดียว"}</small></button>
+    <button type="button" data-a="dc" class="sh-b dc"><b>จำหน่าย / ย้ายออก</b></button>
+    <button type="button" data-a="x" class="btn ghost">ปิด</button></div>`;
+  ov.querySelector("h3").textContent=p.name||"ไม่ระบุชื่อ";document.body.append(ov);const close=()=>ov.remove();ov.addEventListener("click",e=>{if(e.target===ov)close()});
+  const pick=()=>{if(hn!==curHN)changePatient(hn)};
+  ov.querySelector('[data-a="x"]').onclick=close;
+  ov.querySelector('[data-a="cam"]').onclick=()=>{close();pick();go("skinshot")};
+  ov.querySelector('[data-a="wound"]').onclick=()=>{close();pick();go("wound")};
+  ov.querySelector('[data-a="dc"]').onclick=()=>{close();dcGo(hn)};
+  const one=ov.querySelector('[data-a="one"]');one.onclick=()=>{if(!one.dataset.arm){one.dataset.arm=1;one.classList.add("arm");one.querySelector("b").textContent="แตะอีกครั้งเพื่อลงชื่อและบันทึก";return}
+    pick();const t=document.createElement("button");t.dataset.arm=1;t.innerHTML="<b></b>";const n=hist.length;svQuiet=true;try{qsQuick(t)}finally{svQuiet=false}
+    close();setTimeout(()=>{try{plPaint()}catch(e){}if(hist.length>n)toast(`บันทึก${S}แล้ว · ${p.name||"HN "+hn}`)},300)}}
+{let lpT=null,lpHit=false,lpX=0,lpY=0;const box=$("plList");
+  box.addEventListener("pointerdown",e=>{const b=e.target.closest(".pl-item");if(!b||e.target.closest(".pl-dc"))return;lpHit=false;lpX=e.clientX;lpY=e.clientY;clearTimeout(lpT);
+    lpT=setTimeout(()=>{const m=((b.querySelector("small")||{}).textContent||"").match(/HN\s*([^\s·]+)/);if(!m)return;lpHit=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}plSheet(m[1])},500)});
+  ["pointerup","pointercancel","pointerleave"].forEach(t=>box.addEventListener(t,()=>clearTimeout(lpT)));
+  box.addEventListener("pointermove",e=>{if(Math.abs(e.clientX-lpX)+Math.abs(e.clientY-lpY)>12)clearTimeout(lpT)});
+  box.addEventListener("click",e=>{if(lpHit){e.preventDefault();e.stopPropagation();lpHit=false}},true);
+  box.addEventListener("contextmenu",e=>{if(e.target.closest(".pl-item"))e.preventDefault()});
+  const hint=document.createElement("p");hint.className="pl-hint";hint.textContent="กดค้างที่การ์ดผู้ป่วยเพื่อเปิดเมนูลัด";box.before(hint)}
+/* ===== to-do: finish a task and come straight back to the list ===== */
+var todoRet=false;
+function todoBack(){todoRet=false;todoPill();tasksOpen();setTimeout(()=>{try{const n=todoItems().length;toast(n?`เหลืองาน ${n} รายการ`:"ทำงานครบแล้ว")}catch(e){}},400)}
+function todoPill(){let b=$("todoPill");if(!todoRet){if(b)b.remove();return}if(!b){b=document.createElement("button");b.type="button";b.id="todoPill";b.className="todo-pill";b.onclick=todoBack;document.body.append(b)}
+  let n=0;try{n=todoItems().length}catch(e){}b.textContent=`‹ กลับรายการงาน (${n})`}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#hmTodoList .al-item")){todoRet=true;setTimeout(todoPill,50)}},true);
+{const _cr=closeRisk;closeRisk=function(){const r=_cr.apply(this,arguments);if(todoRet)setTimeout(todoBack,150);return r}}
+{const _g=go;go=function(pg){const cur=document.body.dataset.page;if(todoRet&&pg==="overview"&&["wound","prevent","record","discharge"].includes(cur)){const r=_g.apply(this,arguments);setTimeout(todoBack,50);return r}
+  if(todoRet&&pg==="home")todoRet=false;const r=_g.apply(this,arguments);try{todoPill()}catch(e){}return r}}
 $("bed").addEventListener("change",()=>{savePatient();if(document.body.dataset.page==="ward")renderWard()});
 function allPatients(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PT)){const r=JSON.parse(localStorage.getItem(k)||"null");if(r)out.push(r)}}}catch(e){}
   return out.sort((a,b)=>String(a.hn).localeCompare(String(b.hn),"th",{numeric:true}))}
