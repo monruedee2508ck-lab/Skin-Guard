@@ -5415,11 +5415,11 @@ function dressAlerts(add){
 var STEPS=[
   {n:1,t:"ตำแหน่งแผล",v:(w,c)=>w.device&&!(w.devices||[]).length?"ระบุชนิดอุปกรณ์การแพทย์ที่ทำให้เกิดแผล":w.origin==="poa"&&!w.poaSrc?"ระบุว่าแผลมาจากที่ใด (บ้าน หอผู้ป่วยอื่น หรือโรงพยาบาลอื่น)":w.origin==="poa"&&["ward","hosp"].includes(w.poaSrc)&&!(w.poaFrom||"").trim()?"ระบุชื่อหอผู้ป่วยหรือโรงพยาบาลต้นทาง":w.origin?null:"เลือกแหล่งที่เกิดแผล (HAPI หรือ POA) ก่อนไปขั้นถัดไป",sum:(w,c)=>`${siteLabel(w)}${w.side?" "+w.side:""}${w.origin?" · "+(w.origin==="hapi"?"HAPI":"POA"):""}`},
   {n:2,t:"ถ่ายภาพแผล",skip:1,v:()=>null,sum:(w,c)=>w.photo?"มีภาพแผล":"ข้ามได้ถ้ายังไม่ถ่าย"},
-  {n:3,t:"ขนาดแผล",v:(w,c)=>c.L>0&&c.W>0?null:"ใส่ความยาวและความกว้างของแผล",sum:(w,c)=>c.L>0?`${c.L}×${c.W}×${c.D} cm · ${c.a.toFixed(1)} cm²`:""},
+  {n:3,t:"ขนาดแผล",skip:1,v:()=>null,sum:(w,c)=>c.L>0?`${c.L}×${c.W}×${c.D} cm · ${c.a.toFixed(1)} cm²`:"ไม่ได้วัด · ข้ามได้ถ้าไม่ได้เปิดแผล"},
   {n:4,t:"ระดับแผล (NPIAP)",v:(w,c)=>c.stage?null:"เลือกระดับแผล",sum:(w,c)=>c.stage?stageName(c.stage).split(" (")[0]:""},
-  {n:5,t:"คะแนน PUSH",v:(w,c)=>c.exu!=null&&c.tis!=null?null:"เลือกปริมาณสิ่งคัดหลั่งและชนิดเนื้อเยื่อ",sum:(w,c)=>c.exu!=null&&c.tis!=null?`PUSH ${c.push}/17`:""},
+  {n:5,t:"คะแนน PUSH",skip:1,v:()=>null,sum:(w,c)=>c.exu!=null&&c.tis!=null?`PUSH ${c.push}/17`:"ไม่ได้ประเมิน · ข้ามได้ถ้าไม่ได้เปิดแผล"},
   {n:6,t:"ลักษณะแผลเพิ่มเติม",skip:1,v:()=>null,sum:(w,c)=>{const n=(w.edge||[]).length+(w.peri||[]).length+(w.inf||[]).length;return n?`เลือกแล้ว ${n} รายการ${(w.inf||[]).length>=2?" · สงสัยติดเชื้อ":""}`:"ข้ามได้"}},
-  {n:7,t:"วัสดุปิดแผล",v:(w,c)=>(w.dressings||[]).length||c.stage==="none"?null:"กด \"ใช้กับแผลนี้\" อย่างน้อย 1 รายการ",sum:(w,c)=>{const d=dueOf(w);return (w.dressings||[]).join(", ")+(d?` · เปลี่ยน ${fmtDT(d.t)}`:"")}}
+  {n:7,t:"วัสดุปิดแผล",skip:1,v:()=>null,sum:(w,c)=>{const d=dueOf(w);return (w.dressings||[]).length?(w.dressings||[]).join(", ")+(d?` · เปลี่ยน ${fmtDT(d.t)}`:""):"ข้ามได้"}}
 ];
 var stepOpen=0;
 function stepState(){
@@ -7978,7 +7978,7 @@ function hoNotePaint(){const g=$("pvGrid"),hn=realHN();if(!g||!hn)return;let box
   box.innerHTML='<div class="ho-t"><b>โน้ตจากเวรก่อน</b><small></small></div><p></p>';box.querySelector("small").textContent=`${H.nurse||""} · ${H.recTime||""} น.`;box.querySelector("p").textContent=H.handover}
 {const _pp=pvPaint;pvPaint=function(){const r=_pp.apply(this,arguments);try{hoNotePaint()}catch(e){}return r}}
 /* ===== version label + "อัปเดตแอป" (forced update; patient data in the device is kept) ===== */
-var APP_BUILD=154,APP_BUILD_DATE="28 ธ.ค. 2569";
+var APP_BUILD=155,APP_BUILD_DATE="30 ธ.ค. 2569";
 async function appForceUpdate(){try{toast("กำลังอัปเดต…")}catch(e){}
   try{try{autoRecord()}catch(e){}try{savePatient()}catch(e){}}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
